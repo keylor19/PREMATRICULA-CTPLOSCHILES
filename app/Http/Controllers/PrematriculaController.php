@@ -211,7 +211,7 @@ private function reglasPrematricula(bool $esNocturnaMayor, ?int $ignorarEstudian
         'est_nombre'       => 'required|string|max:100',
         'est_apellido'     => 'required|string|max:100',
         'est_cedula'       => $reglaCedula,
-        'est_nacimiento'   => 'required|date',
+        'est_nacimiento'   => 'required|date|before:today',
         'est_genero'       => 'nullable|string',
         'est_nacionalidad' => 'nullable|string',
         'est_adecuacion'           => 'nullable|string',
@@ -338,6 +338,62 @@ private function reglasPrematricula(bool $esNocturnaMayor, ?int $ignorarEstudian
     return $reglas;
 }
 
+/**
+ * Verifica en el servidor lo que el formulario solo filtra en el navegador:
+ * que el docente tenga asignada la modalidad y que el nivel, la sección,
+ * la carrera y las opciones alternativas pertenezcan a esa modalidad/nivel
+ * y estén activos. Sin esto, un POST armado a mano podía matricular en
+ * otra modalidad o en una sección desactivada.
+ */
+private function validarSeleccion(array $validado): void
+{
+    /** @var \App\Models\User $usuario */
+    $usuario = Auth::user();
+
+    $modalidad = \App\Models\Modalidad::where('activa', true)->find($validado['modalidad_id']);
+    if (!$modalidad || (!$usuario->esAdmin() && !$usuario->modalidades()->whereKey($modalidad->id)->exists())) {
+        throw ValidationException::withMessages(['modalidad_id' => 'No tenés acceso a esa modalidad.']);
+    }
+
+    $nivel = Nivel::where('modalidad_id', $modalidad->id)->where('activo', true)->find($validado['nivel_id']);
+    if (!$nivel) {
+        throw ValidationException::withMessages(['nivel_id' => 'El nivel elegido no pertenece a la modalidad o no está activo.']);
+    }
+
+    if (!empty($validado['seccion_id'])
+        && !\App\Models\Seccion::where('nivel_id', $nivel->id)->where('activa', true)->whereKey($validado['seccion_id'])->exists()) {
+        throw ValidationException::withMessages(['seccion_id' => 'La sección elegida no pertenece al nivel o no está activa.']);
+    }
+
+    if (!empty($validado['carrera_id'])
+        && !\App\Models\Carrera::where('nivel_id', $nivel->id)->where('activa', true)->whereKey($validado['carrera_id'])->exists()) {
+        throw ValidationException::withMessages(['carrera_id' => 'La carrera elegida no pertenece al nivel o no está activa.']);
+    }
+
+    foreach (['taller_segunda_opcion_id', 'taller_tercera_opcion_id', 'taller_cuarta_opcion_id'] as $campo) {
+        if (!empty($validado[$campo])
+            && !\App\Models\SeccionTaller::whereKey($validado[$campo])->whereHas('seccion', fn ($q) => $q->where('nivel_id', $nivel->id))->exists()) {
+            throw ValidationException::withMessages([$campo => 'La opción de taller no pertenece al nivel elegido.']);
+        }
+    }
+
+    foreach (['carrera_segunda_opcion_id', 'carrera_tercera_opcion_id', 'carrera_cuarta_opcion_id'] as $campo) {
+        if (!empty($validado[$campo])
+            && !\App\Models\Carrera::where('nivel_id', $nivel->id)->whereKey($validado[$campo])->exists()) {
+            throw ValidationException::withMessages([$campo => 'La opción de carrera no pertenece al nivel elegido.']);
+        }
+    }
+
+    // El pase de Plan Nacional se valida antes de guardar nada: si fallaba
+    // después, la matrícula ya quedaba creada y al reenviar daba "cédula
+    // ya registrada".
+    if ($modalidad->nombre === 'Plan Nacional') {
+        request()->validate([
+            'doc_pase' => 'required_without:fisico_pase|nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
+        ]);
+    }
+}
+
     public function store(Request $request)
 {
     $periodo = Periodo::activo();
@@ -366,6 +422,7 @@ private function reglasPrematricula(bool $esNocturnaMayor, ?int $ignorarEstudian
     $reglas = $this->reglasPrematricula($esNocturnaMayor);
 
     $validado = $request->validate($reglas);
+    $this->validarSeleccion($validado);
 
     $emailMep = $validado['est_email_mep'] ?? null;
     if (empty($emailMep)) {
@@ -609,12 +666,6 @@ private function reglasPrematricula(bool $esNocturnaMayor, ?int $ignorarEstudian
     return [$estudiante, $tutor, $prematricula];
     });
 
-    if ($modalidadSeleccionada && $modalidadSeleccionada->nombre === 'Plan Nacional') {
-        $request->validate([
-            'doc_pase' => 'required_without:fisico_pase|file|mimes:pdf,jpg,jpeg,png|max:5120',
-        ]);
-    }
-
     $esPlanNacional = $modalidadSeleccionada && $modalidadSeleccionada->nombre === 'Plan Nacional';
 
     $mapaDocumentos = [
@@ -660,6 +711,7 @@ private function reglasPrematricula(bool $esNocturnaMayor, ?int $ignorarEstudian
         $rutaPdf = \App\Services\BoletaPdfBuilder::generar($prematricula);
     } catch (\Exception $e) {
         // Si el PDF falla, igual seguimos e intentamos mandar el correo sin adjunto
+        report($e);
     }
 
     try {
@@ -676,9 +728,10 @@ private function reglasPrematricula(bool $esNocturnaMayor, ?int $ignorarEstudian
 
         Mail::to($destinatarios->first())
             ->cc($destinatarios->slice(1)->all())
-            ->send(new PrematriculaRecibida($prematricula, $rutaPdf));
+            ->queue(new PrematriculaRecibida($prematricula, $rutaPdf));
     } catch (\Exception $e) {
         // Si el correo falla no interrumpimos el flujo
+        report($e);
     }
 
     return redirect()->route('prematricula.index')
@@ -711,6 +764,7 @@ public function reenviarCorreo(Prematricula $prematricula)
         $rutaPdf = \App\Services\BoletaPdfBuilder::generar($prematricula);
     } catch (\Exception $e) {
         // Si el PDF falla, igual intentamos enviar el correo sin adjunto
+        report($e);
     }
 
     try {
@@ -727,10 +781,11 @@ public function reenviarCorreo(Prematricula $prematricula)
 
         Mail::to($destinatarios->first())
             ->cc($destinatarios->slice(1)->all())
-            ->send(new PrematriculaRecibida($prematricula, $rutaPdf));
+            ->queue(new PrematriculaRecibida($prematricula, $rutaPdf));
 
-        return back()->with('success', 'Correo reenviado correctamente a ' . $destinatarios->implode(', '));
+        return back()->with('success', 'El correo se está enviando a ' . $destinatarios->implode(', ') . '. Puede tardar unos minutos en llegar.');
     } catch (\Exception $e) {
+        report($e);
         return back()->with('error', 'No se pudo enviar el correo. Verificá la conexión a internet e intentá de nuevo.');
     }
 }
@@ -900,6 +955,7 @@ public function ratificarStore(Request $request, Estudiante $estudiante)
 
     $reglas   = $this->reglasPrematricula($esNocturnaMayor, ignorarEstudianteId: $estudiante->id);
     $validado = $request->validate($reglas);
+    $this->validarSeleccion($validado);
 
     $emailMep = $validado['est_email_mep'] ?? null;
     if (empty($emailMep)) {
@@ -913,6 +969,18 @@ public function ratificarStore(Request $request, Estudiante $estudiante)
         $validado, $esNocturnaMayor, $esNocturnaReq, $periodo, $modalidadSeleccionada,
         $emailMep, $request, $estudiante, $tutoresAnteriorPorOrden
     ) {
+        // El formulario lo revisa al abrirse, pero un doble envío o un POST
+        // directo podía crear dos matrículas del mismo estudiante en el período.
+        $yaMatriculado = Prematricula::where('periodo_id', $periodo->id)
+            ->where('estudiante_id', $estudiante->id)
+            ->lockForUpdate()
+            ->exists();
+        if ($yaMatriculado) {
+            throw ValidationException::withMessages([
+                'est_cedula' => 'Este estudiante ya tiene una matrícula en el período activo.',
+            ]);
+        }
+
         if (!empty($validado['seccion_id']) && !empty($validado['grupo_taller'])) {
             $tallerGrupo = \App\Models\SeccionTaller::where('seccion_id', $validado['seccion_id'])
                 ->where('grupo', $validado['grupo_taller'])
@@ -1113,12 +1181,6 @@ public function ratificarStore(Request $request, Estudiante $estudiante)
         return [$estudiante->fresh(), $tutor, $prematricula];
     });
 
-    if ($modalidadSeleccionada && $modalidadSeleccionada->nombre === 'Plan Nacional') {
-        $request->validate([
-            'doc_pase' => 'required_without:fisico_pase|file|mimes:pdf,jpg,jpeg,png|max:5120',
-        ]);
-    }
-
     $esPlanNacional = $modalidadSeleccionada && $modalidadSeleccionada->nombre === 'Plan Nacional';
 
     $mapaDocumentos = [
@@ -1156,6 +1218,7 @@ public function ratificarStore(Request $request, Estudiante $estudiante)
         $rutaPdf = \App\Services\BoletaPdfBuilder::generar($prematricula);
     } catch (\Exception $e) {
         // Si el PDF falla, igual seguimos e intentamos mandar el correo sin adjunto
+        report($e);
     }
 
     try {
@@ -1170,9 +1233,10 @@ public function ratificarStore(Request $request, Estudiante $estudiante)
 
         Mail::to($destinatarios->first())
             ->cc($destinatarios->slice(1)->all())
-            ->send(new PrematriculaRecibida($prematricula, $rutaPdf));
+            ->queue(new PrematriculaRecibida($prematricula, $rutaPdf));
     } catch (\Exception $e) {
         // Si el correo falla no interrumpimos el flujo
+        report($e);
     }
 
     return redirect()->route('prematricula.index')

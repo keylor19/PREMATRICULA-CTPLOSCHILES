@@ -30,6 +30,21 @@ class PasswordResetTest extends TestCase
         Notification::assertSentTo($user, ResetPassword::class);
     }
 
+    public function test_no_revela_si_un_correo_tiene_cuenta(): void
+    {
+        Notification::fake();
+        $user = User::factory()->create();
+
+        $existente = $this->post('/forgot-password', ['email' => $user->email]);
+        $inexistente = $this->post('/forgot-password', ['email' => 'nadie@example.test']);
+
+        $existente->assertSessionHasNoErrors();
+        $inexistente->assertSessionHasNoErrors();
+        $this->assertSame(session('status'), $existente->getSession()->get('status'));
+        $this->assertSame($existente->getSession()->get('status'), $inexistente->getSession()->get('status'));
+        Notification::assertSentTo($user, ResetPassword::class);
+    }
+
     public function test_reset_password_screen_can_be_rendered(): void
     {
         Notification::fake();

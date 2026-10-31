@@ -772,7 +772,9 @@
             'tut' => ['provincia' => old('tut_provincia'), 'canton' => old('tut_canton'), 'distrito' => old('tut_distrito')],
         ];
     @endphp
-    const direccionesPrevias = @json($direccionesPreviasArr, JSON_UNESCAPED_UNICODE);
+    {{-- Con flags propios @json pierde el escape de "<", ">" y "&" que trae por
+         defecto; se agregan para que un valor con "</script>" no rompa la página (XSS). --}}
+    const direccionesPrevias = @json($direccionesPreviasArr, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS);
 
     // ===== Copiar datos de Padre/Madre a un encargado legal =====
     function copiarDatosFamiliar(numeroEncargado, tipo) {

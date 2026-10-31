@@ -54,7 +54,7 @@ class ConfiguracionController extends Controller
 
         // Generar secciones para modalidades que las usan (Diurna y Plan Nacional)
 $modalidad = Modalidad::find($validado['modalidad_id']);
-if (in_array($modalidad->nombre, ['Diurna', 'Plan Nacional']) && $validado['seccion_inicio'] && $validado['seccion_fin']) {
+if (in_array($modalidad->nombre, ['Diurna', 'Plan Nacional']) && !empty($validado['seccion_inicio']) && !empty($validado['seccion_fin'])) {
     $nivel->generarSecciones();
 }
 
@@ -100,6 +100,18 @@ if (in_array($modalidad->nombre, ['Diurna', 'Plan Nacional']) && $validado['secc
 
     public function eliminarTallerSeccion(SeccionTaller $seccionTaller)
     {
+        // Mismo criterio que con las carreras: no se borra un taller en uso.
+        // Además, las opciones 2ª-4ª lo referencian por FK y el borrado fallaba con error 500.
+        $enUso = $seccionTaller->cuposOcupados() > 0
+            || \App\Models\Prematricula::where('taller_segunda_opcion_id', $seccionTaller->id)
+                ->orWhere('taller_tercera_opcion_id', $seccionTaller->id)
+                ->orWhere('taller_cuarta_opcion_id', $seccionTaller->id)
+                ->exists();
+
+        if ($enUso) {
+            return back()->with('error', 'No se puede eliminar un taller que ya tiene estudiantes matriculados o que fue elegido como opción.');
+        }
+
         $seccionTaller->delete();
         return back()->with('success', 'Taller eliminado.');
     }

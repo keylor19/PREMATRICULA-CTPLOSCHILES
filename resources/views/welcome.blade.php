@@ -169,7 +169,8 @@
         <header class="header">
             @if (Route::has('login'))
                 <nav class="nav">
-                    @auth
+                    {{-- Cada módulo tiene su propio login; se pueden tener los dos abiertos. --}}
+                    @auth('web')
                         <a href="{{ url('/dashboard') }}" class="nav-link">
                             Panel principal
                         </a>
@@ -178,6 +179,9 @@
                             Iniciar Matrícula
                         </a>
                     @endauth
+                    <a href="{{ Auth::guard('becas')->check() ? route('becas.index') : route('becas.login') }}" class="nav-link">
+                        Formularios de Beca
+                    </a>
                 </nav>
             @endif
         </header>

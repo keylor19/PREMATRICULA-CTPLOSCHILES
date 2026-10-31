@@ -6,6 +6,7 @@ use App\Models\Prematricula;
 use App\Models\Nivel;
 use App\Models\Modalidad;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use App\Exports\PrematriculasExport;
@@ -79,7 +80,7 @@ class PrematriculaAdminController extends Controller
             'est_nombre'       => 'required|string|max:100',
             'est_apellido'     => 'required|string|max:100',
             'est_cedula'       => 'required|string|unique:estudiantes,cedula,' . $prematricula->estudiante_id,
-            'est_nacimiento'   => 'required|date',
+            'est_nacimiento'   => 'required|date|before:today',
             'est_genero'       => 'nullable|string',
             'est_nacionalidad' => 'nullable|string',
             'est_direccion'    => 'required|string',
@@ -181,6 +182,9 @@ class PrematriculaAdminController extends Controller
             $emailMep = $validado['est_cedula'] . '@est.mep.go.cr';
         }
 
+        // Todo o nada: si algo falla a medio camino no deben quedar, por
+        // ejemplo, los encargados borrados sin recrear.
+        DB::transaction(function () use ($prematricula, $validado, $emailMep, $esNocturnaMayor) {
         // ===== Actualizar estudiante =====
         $prematricula->estudiante->update([
             'nombre'               => $validado['est_nombre'],
@@ -303,6 +307,7 @@ class PrematriculaAdminController extends Controller
             'tecnica_3'             => $validado['tecnica_alto'] ?? null,
             'seguimiento_pn'        => $validado['seguimiento_pn'] ?? null,
         ]);
+        });
 
         // ===== Reemplazo de documentos digitales =====
         $mapaDocumentos = [
@@ -355,23 +360,8 @@ class PrematriculaAdminController extends Controller
 
     public function destroy(Prematricula $prematricula)
     {
-        // Borrar documentos del storage
-        foreach ($prematricula->documentos as $doc) {
-            Storage::delete($doc->ruta);
-        }
-
-        // Borrar el PDF si existe
-        Storage::delete('pdfs/' . $prematricula->codigo . '.pdf');
-
-        $estudianteId = $prematricula->estudiante_id;
-        $tutorId      = $prematricula->tutor_id;
-
-        // Borrar la prematrícula (documentos se borran por cascade)
-        $prematricula->delete();
-
-        // Borrar estudiante y tutor
-        \App\Models\Estudiante::find($estudianteId)?->delete();
-        \App\Models\Tutor::find($tutorId)?->delete();
+        // Solo borra al estudiante/encargados si ninguna otra matrícula los usa.
+        \App\Services\BorradoMatriculas::eliminar([$prematricula->id]);
 
         return redirect()->route('admin.prematriculas.index')
             ->with('success', 'Matrícula eliminada correctamente. El cupo ha sido liberado.');

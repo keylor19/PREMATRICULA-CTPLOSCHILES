@@ -63,6 +63,14 @@
                                 <option value="admin">Administrador — Acceso completo al sistema</option>
                             </select>
                         </div>
+                        <div class="md:col-span-2">
+                            <label class="flex items-center gap-2 text-sm text-gray-700">
+                                <input type="checkbox" name="acceso_becas" value="1" @checked(old('acceso_becas'))
+                                    class="rounded border-gray-300 text-blue-600 shadow-sm focus:ring-blue-500">
+                                Puede llenar formularios de beca (transporte y comedor)
+                            </label>
+                            <p class="text-xs text-gray-400 mt-1 ml-6">Permite buscar por cédula a cualquier estudiante matriculado. Los administradores ya lo tienen siempre.</p>
+                        </div>
                     </div>
                     <button type="submit"
                         class="bg-blue-700 hover:bg-blue-800 text-white text-sm font-medium px-5 py-2 rounded-md">
@@ -82,6 +90,7 @@
                             <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Nombre</th>
                             <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Correo</th>
                             <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Tipo</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Becas</th>
                             <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Creado</th>
                             <th class="px-4 py-3"></th>
                         </tr>
@@ -106,6 +115,20 @@
                                         </span>
                                     @endif
                                 </td>
+                                <td class="px-4 py-3 text-sm">
+                                    @if ($usuario->esAdmin())
+                                        <span class="text-xs text-gray-400">Siempre</span>
+                                    @else
+                                        <form method="POST" action="{{ route('admin.docentes.becas', $usuario) }}">
+                                            @csrf
+                                            <button type="submit"
+                                                class="inline-flex px-2 py-1 rounded-full text-xs font-medium border {{ $usuario->acceso_becas ? 'bg-green-50 text-green-700 border-green-200' : 'bg-gray-50 text-gray-500 border-gray-200' }}"
+                                                title="{{ $usuario->acceso_becas ? 'Quitar acceso a becas' : 'Dar acceso a becas' }}">
+                                                {{ $usuario->acceso_becas ? 'Con acceso' : 'Sin acceso' }}
+                                            </button>
+                                        </form>
+                                    @endif
+                                </td>
                                 <td class="px-4 py-3 text-sm text-gray-400">{{ $usuario->created_at->format('d/m/Y') }}</td>
                                 <td class="px-4 py-3 text-right">
                                     @if ($usuario->id === auth()->id())
@@ -114,7 +137,7 @@
                                         <span class="text-xs text-gray-300">Solo un superadmin puede eliminarla</span>
                                     @else
                                         <form method="POST" action="{{ route('admin.docentes.destroy', $usuario) }}"
-                                            onsubmit="return confirm('¿Seguro que querés eliminar esta cuenta?')">
+                                            onsubmit="return confirm('¿Seguro que querés eliminar esta cuenta? Sus matrículas pasarán a tu nombre.')">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="text-xs text-red-500 hover:text-red-700 font-medium">
@@ -126,7 +149,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="5" class="px-4 py-8 text-center text-sm text-gray-400">
+                                <td colspan="6" class="px-4 py-8 text-center text-sm text-gray-400">
                                     No hay usuarios registrados todavía.
                                 </td>
                             </tr>

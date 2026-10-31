@@ -3,14 +3,17 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Nivel;
 use App\Models\Periodo;
+use App\Services\BorradoMatriculas;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class PeriodoController extends Controller
 {
     public function index()
     {
-        $periodos = Periodo::latest()->get();
+        $periodos = Periodo::withCount('prematriculas')->latest()->get();
         $periodoActivo = Periodo::activo();
         return view('admin.periodos.index', compact('periodos', 'periodoActivo'));
     }
@@ -74,13 +77,33 @@ class PeriodoController extends Controller
         return back()->with('success', "Período \"{$periodo->nombre}\" cerrado.");
     }
 
-    public function destroy(Periodo $periodo)
+    /**
+     * Elimina un período completo con todas sus matrículas, documentos y
+     * solicitudes de beca. Solo el superadmin (middleware en la ruta), con
+     * el período cerrado y escribiendo su nombre exacto para confirmar.
+     */
+    public function destroy(Request $request, Periodo $periodo)
     {
-        if ($periodo->prematriculas()->count() > 0) {
-            return back()->with('error', 'No se puede eliminar un período que ya tiene prematrículas registradas.');
+        if ($periodo->activo) {
+            return back()->with('error', "Cerrá el período \"{$periodo->nombre}\" antes de eliminarlo.");
         }
 
-        $periodo->delete();
-        return back()->with('success', 'Período eliminado.');
+        if (trim((string) $request->input('confirmacion')) !== $periodo->nombre) {
+            return back()->with('error', "Para eliminar el período tenés que escribir su nombre exacto: \"{$periodo->nombre}\".");
+        }
+
+        $nombre = $periodo->nombre;
+
+        // Estudiantes y encargados que también estén en otros períodos se conservan.
+        $borradas = BorradoMatriculas::eliminar($periodo->prematriculas()->pluck('id'));
+
+        DB::transaction(function () use ($periodo) {
+            // Los niveles son configuración compartida: se desligan, no se borran.
+            Nivel::where('periodo_id', $periodo->id)->update(['periodo_id' => null]);
+            // Las solicitudes de beca del período se borran en cascada.
+            $periodo->delete();
+        });
+
+        return back()->with('success', "Período \"{$nombre}\" eliminado junto con sus {$borradas} matrícula(s) y sus solicitudes de beca.");
     }
 }

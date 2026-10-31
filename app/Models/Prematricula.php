@@ -85,12 +85,26 @@ public function carrera()
 }
 
     /**
-     * Genera un código único tipo PM-00001 para cada solicitud nueva.
+     * Código provisional único; al crearse el registro se reemplaza por
+     * PM-00001 a partir de su id real (ver booted()). Antes se calculaba
+     * como max(id)+1, y dos matrículas guardadas al mismo tiempo obtenían
+     * el mismo código y una fallaba por el índice único.
      */
     public static function generarCodigo(): string
     {
-        $ultimoId = self::max('id') ?? 0;
-        return 'PM-' . str_pad($ultimoId + 1, 5, '0', STR_PAD_LEFT);
+        return 'TMP-' . \Illuminate\Support\Str::uuid();
+    }
+
+    protected static function booted(): void
+    {
+        static::created(function (Prematricula $prematricula) {
+            $codigo = 'PM-' . str_pad($prematricula->id, 5, '0', STR_PAD_LEFT);
+
+            if ($prematricula->codigo !== $codigo) {
+                $prematricula->codigo = $codigo;
+                $prematricula->saveQuietly();
+            }
+        });
     }
 
     public function tutores()

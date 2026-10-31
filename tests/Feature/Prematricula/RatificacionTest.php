@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Prematricula;
 
+use App\Mail\PrematriculaRecibida;
 use App\Models\Estudiante;
 use App\Models\Modalidad;
 use App\Models\Nivel;
@@ -175,6 +176,7 @@ class RatificacionTest extends TestCase
             'id' => $e['prematriculaAnterior']->id,
             'periodo_id' => $e['periodoAnterior']->id,
         ]);
+        Mail::assertQueued(PrematriculaRecibida::class);
     }
 
     public function test_ratificar_respeta_el_cupo_disponible(): void

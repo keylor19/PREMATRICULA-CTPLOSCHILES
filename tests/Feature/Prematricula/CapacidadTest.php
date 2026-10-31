@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Prematricula;
 
+use App\Mail\PrematriculaRecibida;
 use App\Models\Estudiante;
 use App\Models\Modalidad;
 use App\Models\Nivel;
@@ -108,12 +109,15 @@ class CapacidadTest extends TestCase
         Mail::fake();
         $escenario = $this->prepararEscenario(capacidad: 1);
         $docente = User::factory()->docente()->create();
+        $docente->modalidades()->attach($escenario['modalidad']->id);
 
         $response = $this->actingAs($docente)->post('/prematricula', $this->payload($escenario, '111111111'));
 
         $response->assertRedirect(route('prematricula.index'));
         $this->assertSame(1, Prematricula::count());
         $this->assertSame(1, Estudiante::count());
+        // El correo va por la cola: guardar no espera al SMTP.
+        Mail::assertQueued(PrematriculaRecibida::class);
     }
 
     public function test_no_se_puede_matricular_cuando_el_taller_ya_esta_lleno(): void
@@ -121,6 +125,7 @@ class CapacidadTest extends TestCase
         Mail::fake();
         $escenario = $this->prepararEscenario(capacidad: 1);
         $docente = User::factory()->docente()->create();
+        $docente->modalidades()->attach($escenario['modalidad']->id);
 
         // Primer envío: ocupa el único cupo disponible.
         $this->actingAs($docente)->post('/prematricula', $this->payload($escenario, '111111111'));

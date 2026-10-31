@@ -1,14 +1,20 @@
+@php
+    // Las páginas de becas usan su propio login (guard "becas"): el menú
+    // muestra solo becas y "Cerrar sesión" cierra únicamente ese login.
+    $soloBecas = request()->routeIs('becas.*');
+    $rutaSalir = $soloBecas ? route('becas.logout') : route('logout');
+@endphp
 <nav x-data="{ open: false }" class="bg-white border-b border-gray-100">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex justify-between h-16">
             <div class="flex">
                 <div class="shrink-0 flex items-center">
-                    <a href="{{ route('dashboard') }}">
-                        <x-application-logo class="block h-9 w-auto fill-current text-gray-800" />
+                    <a href="{{ $soloBecas ? route('becas.index') : route('dashboard') }}">
+                        <x-application-logo class="block" />
                     </a>
                 </div>
                 <div class="hidden space-x-8 sm:-my-px sm:ms-10 sm:flex">
-                    @if (Auth::user()->esAdmin())
+                    @if (!$soloBecas && Auth::user()->esAdmin())
                         <x-nav-link :href="route('admin.dashboard')" :active="request()->routeIs('admin.dashboard')">
                             Dashboard
                         </x-nav-link>
@@ -30,12 +36,17 @@
                         <x-nav-link :href="route('admin.docentes.index')" :active="request()->routeIs('admin.docentes.*')">
                             Usuarios
                         </x-nav-link>
-                    @else
+                    @elseif (!$soloBecas)
                         <x-nav-link :href="route('prematricula.index')" :active="request()->routeIs('prematricula.index') || request()->routeIs('prematricula.create') || request()->routeIs('prematricula.store')">
                             Matrícula
                         </x-nav-link>
                         <x-nav-link :href="route('prematricula.ratificar.index')" :active="request()->routeIs('prematricula.ratificar.*')">
                             Ratificar matrículas
+                        </x-nav-link>
+                    @endif
+                    @if ($soloBecas)
+                        <x-nav-link :href="route('becas.index')" :active="request()->routeIs('becas.*')">
+                            Becas
                         </x-nav-link>
                     @endif
                 </div>
@@ -55,14 +66,16 @@
                     </x-slot>
                     <x-slot name="content">
                         <div class="px-4 py-2 text-xs text-gray-400">
-                            {{ Auth::user()->esAdmin() ? 'Administrador' : 'Docente' }}
+                            {{ $soloBecas ? 'Formularios de Beca' : (Auth::user()->esAdmin() ? 'Administrador' : 'Docente') }}
                         </div>
-                        <x-dropdown-link :href="route('profile.edit')">
-                            Perfil
-                        </x-dropdown-link>
-                        <form method="POST" action="{{ route('logout') }}">
+                        @unless ($soloBecas)
+                            <x-dropdown-link :href="route('profile.edit')">
+                                Perfil
+                            </x-dropdown-link>
+                        @endunless
+                        <form method="POST" action="{{ $rutaSalir }}">
                             @csrf
-                            <x-dropdown-link :href="route('logout')"
+                            <x-dropdown-link :href="$rutaSalir"
                                 onclick="event.preventDefault(); this.closest('form').submit();">
                                 Cerrar sesión
                             </x-dropdown-link>
@@ -84,7 +97,7 @@
 
     <div :class="{'block': open, 'hidden': ! open}" class="hidden sm:hidden">
         <div class="pt-2 pb-3 space-y-1">
-            @if (Auth::user()->esAdmin())
+            @if (!$soloBecas && Auth::user()->esAdmin())
                 <x-responsive-nav-link :href="route('admin.dashboard')" :active="request()->routeIs('admin.dashboard')">
                     Dashboard
                 </x-responsive-nav-link>
@@ -106,9 +119,14 @@
                 <x-responsive-nav-link :href="route('admin.docentes.index')" :active="request()->routeIs('admin.docentes.*')">
                     Usuarios
                 </x-responsive-nav-link>
-            @else
+            @elseif (!$soloBecas)
                 <x-responsive-nav-link :href="route('prematricula.index')" :active="request()->routeIs('prematricula.*')">
                     Matrícula
+                </x-responsive-nav-link>
+            @endif
+            @if ($soloBecas)
+                <x-responsive-nav-link :href="route('becas.index')" :active="request()->routeIs('becas.*')">
+                    Becas
                 </x-responsive-nav-link>
             @endif
         </div>
@@ -117,15 +135,17 @@
             <div class="px-4">
                 <div class="font-medium text-base text-gray-800">{{ Auth::user()->name }}</div>
                 <div class="font-medium text-sm text-gray-500">{{ Auth::user()->email }}</div>
-                <div class="font-medium text-xs text-gray-400">{{ Auth::user()->esAdmin() ? 'Administrador' : 'Docente' }}</div>
+                <div class="font-medium text-xs text-gray-400">{{ $soloBecas ? 'Formularios de Beca' : (Auth::user()->esAdmin() ? 'Administrador' : 'Docente') }}</div>
             </div>
             <div class="mt-3 space-y-1">
-                <x-responsive-nav-link :href="route('profile.edit')">
-                    Perfil
-                </x-responsive-nav-link>
-                <form method="POST" action="{{ route('logout') }}">
+                @unless ($soloBecas)
+                    <x-responsive-nav-link :href="route('profile.edit')">
+                        Perfil
+                    </x-responsive-nav-link>
+                @endunless
+                <form method="POST" action="{{ $rutaSalir }}">
                     @csrf
-                    <x-responsive-nav-link :href="route('logout')"
+                    <x-responsive-nav-link :href="$rutaSalir"
                         onclick="event.preventDefault(); this.closest('form').submit();">
                         Cerrar sesión
                     </x-responsive-nav-link>

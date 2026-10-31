@@ -3,6 +3,8 @@
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PrematriculaController;
 use App\Http\Controllers\Admin\PrematriculaAdminController;
+use App\Http\Controllers\Becas\BecaController;
+use App\Http\Controllers\Becas\LoginController as BecasLoginController;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Auth;
 
@@ -18,16 +20,17 @@ Route::get('/dashboard', function () {
         return redirect()->route('admin.dashboard');
     }
     return redirect()->route('prematricula.index');
-})->middleware(['auth', 'verified'])->name('dashboard');
+})->middleware(['auth:web', 'verified'])->name('dashboard');
 
-Route::middleware('auth')->group(function () {
+Route::middleware('auth:web')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
-    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+    // Sin autoborrado de cuenta: las cuentas las administra el admin, y
+    // borrar un usuario arrastraba en cascada todas sus matrículas.
 });
 
 // ===== Rutas del docente (prematrícula) =====
-Route::middleware(['auth'])->group(function () {
+Route::middleware('auth:web')->group(function () {
     Route::get('/prematricula', [PrematriculaController::class, 'index'])->name('prematricula.index');
     Route::get('/prematricula/crear', [PrematriculaController::class, 'create'])->name('prematricula.create');
     Route::post('/prematricula', [PrematriculaController::class, 'store'])->name('prematricula.store');
@@ -38,8 +41,29 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/prematricula/{prematricula}/reenviar-correo', [PrematriculaController::class, 'reenviarCorreo'])->name('prematricula.reenviarCorreo');
 });
 
+// ===== Formularios de beca (transporte y comedor) =====
+Route::middleware('guest:becas')->group(function () {
+    Route::get('/becas/login', [BecasLoginController::class, 'create'])->name('becas.login');
+    Route::post('/becas/login', [BecasLoginController::class, 'store']);
+});
+
+// Becas tiene su propio login (guard "becas"): convive con el de matrícula
+// en la misma sesión, así que se pueden usar los dos a la vez.
+Route::post('/becas/logout', [BecasLoginController::class, 'destroy'])
+    ->middleware('auth:becas')->name('becas.logout');
+
+Route::middleware(['auth:becas', 'becas'])->prefix('becas')->name('becas.')->group(function () {
+    Route::get('/',[BecaController::class, 'index'])->name('index');
+    Route::get('/buscar', [BecaController::class, 'buscar'])->name('buscar');
+    Route::get('/solicitud/{solicitud}/pdf', [BecaController::class, 'pdf'])->name('pdf');
+    Route::get('/{tipo}/{estudiante}', [BecaController::class, 'formulario'])
+        ->whereIn('tipo', ['transporte', 'comedor'])->name('formulario');
+    Route::post('/{tipo}/{estudiante}', [BecaController::class, 'guardar'])
+        ->whereIn('tipo', ['transporte', 'comedor'])->name('guardar');
+});
+
 // ===== Rutas de administración =====
-Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
+Route::middleware(['auth:web', 'admin'])->prefix('admin')->name('admin.')->group(function () {
 
     // Dashboard
     Route::get('/dashboard', [\App\Http\Controllers\Admin\DashboardController::class, 'index'])->name('dashboard');
@@ -75,6 +99,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('/docentes', [\App\Http\Controllers\Admin\DocenteController::class, 'index'])->name('docentes.index');
     Route::post('/docentes', [\App\Http\Controllers\Admin\DocenteController::class, 'store'])->name('docentes.store');
     Route::delete('/docentes/{user}', [\App\Http\Controllers\Admin\DocenteController::class, 'destroy'])->name('docentes.destroy');
+    Route::post('/docentes/{user}/becas', [\App\Http\Controllers\Admin\DocenteController::class, 'toggleBecas'])->name('docentes.becas');
 
     // Períodos de prematrícula
     Route::get('/periodos', [\App\Http\Controllers\Admin\PeriodoController::class, 'index'])->name('periodos.index');

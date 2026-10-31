@@ -37,4 +37,9 @@ class Estudiante extends Model
     {
         return $this->hasMany(Familiar::class);
     }
+
+    public function solicitudesBeca()
+    {
+        return $this->hasMany(SolicitudBeca::class);
+    }
 }

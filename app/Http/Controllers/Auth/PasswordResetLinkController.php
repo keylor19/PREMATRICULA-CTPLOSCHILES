@@ -37,9 +37,14 @@ class PasswordResetLinkController extends Controller
             $request->only('email')
         );
 
-        return $status == Password::RESET_LINK_SENT
-                    ? back()->with('status', __($status))
-                    : back()->withInput($request->only('email'))
-                        ->withErrors(['email' => __($status)]);
+        // Solo el límite de intentos se informa como error. "Usuario no
+        // encontrado" responde igual que un envío exitoso, para no revelar
+        // qué correos tienen cuenta en el sistema.
+        if ($status === Password::RESET_THROTTLED) {
+            return back()->withInput($request->only('email'))
+                ->withErrors(['email' => __($status)]);
+        }
+
+        return back()->with('status', 'Si el correo está registrado, te enviamos un enlace para restablecer la contraseña.');
     }
 }

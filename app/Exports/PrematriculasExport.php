@@ -6,9 +6,10 @@ use App\Models\Prematricula;
 use App\Models\Seccion;
 use App\Models\Carrera;
 use App\Models\Modalidad;
+use Maatwebsite\Excel\Concerns\Export;
 use Maatwebsite\Excel\Concerns\WithMultipleSheets;
 
-class PrematriculasExport implements WithMultipleSheets
+class PrematriculasExport implements Export, WithMultipleSheets
 {
     public function __construct(
         public int $periodoId,

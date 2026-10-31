@@ -224,7 +224,9 @@ return [
     |
     */
     'value_binder'       => [
-        'default' => Maatwebsite\Excel\DefaultValueBinder::class,
+        // Igual que el de Maatwebsite, pero los textos que empiezan con "="
+        // se guardan como texto (evita inyección de fórmulas).
+        'default' => App\Exports\ValorSeguroBinder::class,
     ],
 
     'cache'        => [

@@ -6,7 +6,7 @@
     "keywords": ["laravel", "framework"],
     "license": "MIT",
     "require": {
-        "php": "^8.3",
+        "php": "~8.3.36 || ~8.4.27 || ^8.5.12",
         "barryvdh/laravel-dompdf": "^3.1",
         "doctrine/dbal": "^4.4",
         "dompdf/dompdf": "^3.1.6",
@@ -16,9 +16,10 @@
         "laravel/framework": "^13.8",
         "laravel/tinker": "^3.0",
         "league/commonmark": "^2.8.4",
-        "maatwebsite/excel": "^3.1.70",
-        "phpoffice/phpspreadsheet": "^1.30.7",
-        "setasign/fpdi-tcpdf": "^2.3"
+        "maatwebsite/excel": "^4.0.6",
+        "phpoffice/phpspreadsheet": "^5.10",
+        "setasign/fpdi": "^2.6.8",
+        "tecnickcom/tcpdf": "^6.11.3"
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",

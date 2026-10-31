@@ -15,7 +15,13 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'admin' => \App\Http\Middleware\EsAdmin::class,
             'superadmin' => \App\Http\Middleware\EsSuperAdmin::class,
+            'becas' => \App\Http\Middleware\PuedeGestionarBecas::class,
         ]);
+
+        // Cada módulo manda a su propio login y, si ya se entró, a su inicio.
+        $esBecas = fn (Request $request) => $request->is('becas', 'becas/*');
+        $middleware->redirectGuestsTo(fn (Request $request) => $esBecas($request) ? route('becas.login') : route('login'));
+        $middleware->redirectUsersTo(fn (Request $request) => $esBecas($request) ? route('becas.index') : route('dashboard'));
 
         $middleware->append(\App\Http\Middleware\SecurityHeaders::class);
     })

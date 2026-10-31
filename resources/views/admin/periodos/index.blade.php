@@ -129,7 +129,7 @@
                                 <td class="px-4 py-3 text-sm text-gray-600">{{ $periodo->anio }}</td>
                                 <td class="px-4 py-3 text-sm text-gray-600">{{ $periodo->fecha_inicio->format('d/m/Y') }}</td>
                                 <td class="px-4 py-3 text-sm text-gray-600">{{ $periodo->fecha_fin->format('d/m/Y') }}</td>
-                                <td class="px-4 py-3 text-sm text-gray-600">{{ $periodo->prematriculas()->count() }}</td>
+                                <td class="px-4 py-3 text-sm text-gray-600">{{ $periodo->prematriculas_count }}</td>
                                 <td class="px-4 py-3 text-sm">
                                     @if ($periodo->activo)
                                         <span class="inline-flex px-2 py-1 rounded-full text-xs font-medium bg-green-50 text-green-700 border border-green-200">Activo</span>
@@ -160,11 +160,16 @@
                                                 </form>
                                             @endif
                                             @if (Auth::user()->esSuperAdmin())
-                                                <form method="POST" action="{{ route('admin.periodos.destroy', $periodo) }}"
-                                                    onsubmit="return confirm('¿Seguro? Solo se puede eliminar si no tiene prematrículas.')">
+                                                {{-- Borrado completo: hay que escribir el nombre exacto del período. --}}
+                                                <form method="POST" action="{{ route('admin.periodos.destroy', $periodo) }}" class="flex items-center gap-2"
+                                                    onsubmit="return confirm({{ Js::from('Se eliminará el período «' . $periodo->nombre . '» con sus ' . $periodo->prematriculas_count . ' matrícula(s), documentos y solicitudes de beca. Esta acción NO se puede deshacer. ¿Continuar?') }})">
                                                     @csrf
                                                     @method('DELETE')
-                                                    <button type="submit" class="text-xs text-red-500 hover:text-red-700">
+                                                    <input type="text" name="confirmacion" required autocomplete="off"
+                                                        placeholder="Escribí: {{ $periodo->nombre }}"
+                                                        title="Escribí el nombre exacto del período para confirmar"
+                                                        class="rounded-md border-red-200 shadow-sm text-xs px-2 py-1 w-40 focus:border-red-400 focus:ring-red-400">
+                                                    <button type="submit" class="text-xs text-red-600 hover:text-red-800 font-medium whitespace-nowrap">
                                                         Eliminar
                                                     </button>
                                                 </form>

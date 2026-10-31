@@ -42,6 +42,14 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+
+        // Login propio del módulo de becas, con las mismas cuentas. Al ser
+        // otro guard, convive en la misma sesión con el de matrícula: entrar
+        // o salir de uno no afecta al otro.
+        'becas' => [
+            'driver' => 'session',
+            'provider' => 'users',
+        ],
     ],
 
     /*

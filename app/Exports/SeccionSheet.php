@@ -4,6 +4,7 @@ namespace App\Exports;
 
 use App\Models\Prematricula;
 use App\Models\Seccion;
+use Illuminate\Support\Enumerable;
 use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithTitle;
@@ -55,7 +56,7 @@ class SeccionSheet implements FromCollection, WithHeadings, WithTitle, WithStyle
         ];
     }
 
-    public function collection()
+    public function collection(): Enumerable
     {
         $prematriculas = Prematricula::where('periodo_id', $this->periodoId)
             ->where('modalidad_id', $this->modalidadId)

@@ -27,6 +27,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'acceso_becas' => 'boolean',
         ];
     }
      public function tutor()
@@ -53,6 +54,15 @@ class User extends Authenticatable
     public function esSuperAdmin(): bool
     {
         return $this->rol === 'superadmin';
+    }
+
+    /**
+     * Puede llenar formularios de beca (transporte y comedor). Los admin
+     * siempre pueden; a los docentes se los habilita el admin uno por uno.
+     */
+    public function puedeGestionarBecas(): bool
+    {
+        return $this->esAdmin() || (bool) $this->acceso_becas;
     }
 
     public function modalidades()
