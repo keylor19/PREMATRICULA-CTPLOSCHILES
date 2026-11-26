@@ -33,11 +33,16 @@ class DashboardController extends Controller
                 $query->where('modalidad_id', $modalidadId);
             }
 
+            // Al matricular queda matriculado (ya no hay revisión): total y por modalidad.
+            $porModalidad = $query->clone()
+                ->selectRaw('modalidad_id, count(*) as total')
+                ->groupBy('modalidad_id')
+                ->pluck('total', 'modalidad_id');
+
             $stats = [
-                'total'     => $query->clone()->count(),
-                'pendiente' => $query->clone()->where('estado', 'pendiente')->count(),
-                'aprobada'  => $query->clone()->where('estado', 'aprobada')->count(),
-                'rechazada' => $query->clone()->where('estado', 'rechazada')->count(),
+                'total'        => $query->clone()->count(),
+                'porModalidad' => ($modalidadSeleccionada ? collect([$modalidadSeleccionada]) : $modalidades)
+                    ->mapWithKeys(fn ($m) => [$m->nombre => (int) ($porModalidad[$m->id] ?? 0)]),
             ];
 
             // Determinar qué modalidades procesar: la seleccionada, o todas

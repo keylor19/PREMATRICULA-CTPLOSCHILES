@@ -136,7 +136,6 @@ abstract class HojaMatriculas implements FromCollection, WithHeadings, WithTitle
             [
                 'Documentos'     => fn ($p) => $this->documentos($p),
                 'Registrado por' => fn ($p) => $p->user?->name,
-                'Estado'         => fn ($p) => ucfirst((string) $p->estado),
                 'Fecha de registro' => fn ($p) => $p->created_at?->format('d/m/Y H:i'),
             ],
         );

@@ -77,7 +77,6 @@ Route::middleware(['auth:web', 'admin'])->prefix('admin')->name('admin.')->group
     Route::get('/prematriculas/{prematricula}/editar', [PrematriculaAdminController::class, 'edit'])->name('prematriculas.edit');
     Route::put('/prematriculas/{prematricula}', [PrematriculaAdminController::class, 'update'])->name('prematriculas.update');
     Route::delete('/prematriculas/{prematricula}', [PrematriculaAdminController::class, 'destroy'])->name('prematriculas.destroy');
-    //Route::post('/prematriculas/{prematricula}/decidir', [PrematriculaAdminController::class, 'decidir'])->name('prematriculas.decidir');
 
     // Configuración — general
     Route::get('/configuracion', [\App\Http\Controllers\Admin\ConfiguracionController::class, 'index'])->name('configuracion.index');

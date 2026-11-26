@@ -77,19 +77,6 @@
                                                     {{ $prematricula->modalidad->nombre }}
                                                 </span>
                                             @endif
-                                            @if ($prematricula->estado === 'pendiente')
-                                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-medium bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-200">
-                                                    <span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span> Pendiente de revisión
-                                                </span>
-                                            @elseif ($prematricula->estado === 'aprobada')
-                                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-medium bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200">
-                                                    <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span> Aprobada
-                                                </span>
-                                            @else
-                                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-medium bg-red-50 text-red-700 ring-1 ring-inset ring-red-200">
-                                                    <span class="h-1.5 w-1.5 rounded-full bg-red-500"></span> Rechazada
-                                                </span>
-                                            @endif
                                         </div>
                                     </div>
                                 </div>
