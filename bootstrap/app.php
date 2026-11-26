@@ -24,6 +24,13 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectUsersTo(fn (Request $request) => $esBecas($request) ? route('becas.index') : route('dashboard'));
 
         $middleware->append(\App\Http\Middleware\SecurityHeaders::class);
+
+        // El sitio se publica con Cloudflare Tunnel: cloudflared se conecta a
+        // nginx desde esta misma máquina y avisa en X-Forwarded-Proto que el
+        // visitante entró por HTTPS. Confiar solo en localhost hace que
+        // Laravel genere enlaces https:// (si no, el CSS y el JS se bloquean)
+        // sin permitir que alguien de afuera falsifique esas cabeceras.
+        $middleware->trustProxies(at: ['127.0.0.1', '::1']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

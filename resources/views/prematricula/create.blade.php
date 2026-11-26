@@ -1,12 +1,12 @@
 <x-app-layout>
     <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 leading-tight">
+        <h2 class="font-bold text-2xl text-gray-900 leading-tight">
             {{ $periodo->nombre }}
         </h2>
     </x-slot>
 
     <div class="py-8">
-        <div class="max-w-3xl mx-auto sm:px-6 lg:px-8">
+        <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
 
             {{-- Aviso del período --}}
             <div class="mb-4 p-3 bg-blue-50 border border-blue-100 rounded-lg text-xs text-blue-700">
@@ -566,7 +566,7 @@
                     <h3 class="text-base font-semibold text-gray-900 mb-4">
                         @if ($esNocturna) Nivel y carrera técnica
                         @elseif ($esPlanNacional) Nivel y sección
-                        @else Nivel y sección solicitada
+                        @else Nivel y sección solicitada / especialidad técnica
                         @endif
                     </h3>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -599,7 +599,16 @@
                                 </select>
                             </div>
                         @else
-                            <div>
+                            {{-- Diurna 10°-12°: especialidad técnica (sin sección; se asigna después) --}}
+                            <div id="bloque_especialidad" class="hidden">
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Especialidad técnica *</label>
+                                <select name="carrera_id" id="carrera_id" disabled
+                                    class="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                                    <option value="">Seleccione primero el nivel</option>
+                                </select>
+                                <p class="text-xs text-gray-400 mt-1">La sección se asigna después, cuando la institución forme los grupos.</p>
+                            </div>
+                            <div id="bloque_seccion_diurna">
                                 <label class="block text-sm font-medium text-gray-700 mb-1">Sección preferida</label>
                                 <select name="seccion_id" id="seccion_id"
                                     class="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
@@ -607,7 +616,7 @@
                                     <option value="">Seleccione primero el nivel</option>
                                 </select>
                             </div>
-                            <div class="md:col-span-2">
+                            <div class="md:col-span-2" id="bloque_taller_diurna">
                                 <label class="block text-sm font-medium text-gray-700 mb-1">Grupo de taller *</label>
                                 <select name="grupo_taller" id="grupo_taller" required
                                     class="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
@@ -825,8 +834,32 @@
             cargarSeccionesPlanNacional(nivelId);
             toggleCicloPlanNacional(nivelId);
         } else {
-            cargarSecciones(nivelId);
+            // Diurna: 10°-12° se matriculan por especialidad técnica; el resto por sección y taller.
+            const esEspecialidad = !!(nivelId && datosNiveles[nivelId] && datosNiveles[nivelId].tipo === 'especialidad');
+            mostrarBloqueDiurna('bloque_especialidad', esEspecialidad, ['carrera_id']);
+            mostrarBloqueDiurna('bloque_seccion_diurna', !esEspecialidad, ['seccion_id']);
+            mostrarBloqueDiurna('bloque_taller_diurna', !esEspecialidad, ['grupo_taller']);
+
+            if (esEspecialidad) {
+                cargarCarreras(nivelId);
+            } else {
+                cargarSecciones(nivelId);
+            }
         }
+    }
+
+    // Muestra u oculta un bloque de Diurna. Los campos ocultos se deshabilitan
+    // para que no se envíen ni exijan respuesta (required).
+    function mostrarBloqueDiurna(idBloque, visible, idsCampos) {
+        const bloque = document.getElementById(idBloque);
+        if (!bloque) return;
+        bloque.classList.toggle('hidden', !visible);
+        idsCampos.forEach(function (id) {
+            const campo = document.getElementById(id);
+            if (!campo) return;
+            campo.disabled = !visible;
+            if (id === 'carrera_id') campo.required = visible;
+        });
     }
 
     function cargarCarreras(nivelId) {

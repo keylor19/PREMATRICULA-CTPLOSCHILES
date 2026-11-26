@@ -1,12 +1,12 @@
 <x-app-layout>
     <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 leading-tight">
+        <h2 class="font-bold text-2xl text-gray-900 leading-tight">
             Períodos de prematrícula
         </h2>
     </x-slot>
 
     <div class="py-8">
-        <div class="max-w-4xl mx-auto sm:px-6 lg:px-8 space-y-6">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
 
             @if (session('success'))
                 <div class="p-4 bg-green-50 border border-green-200 rounded-lg text-sm text-green-700">
@@ -110,6 +110,7 @@
                 <div class="p-4 border-b border-gray-100">
                     <h3 class="text-base font-semibold text-gray-900">Historial de períodos</h3>
                 </div>
+                <div class="overflow-x-auto">
                 <table class="min-w-full divide-y divide-gray-200">
                     <thead class="bg-gray-50">
                         <tr>
@@ -140,10 +141,10 @@
                                     @endif
                                 </td>
                                 <td class="px-4 py-3 text-sm text-right">
-                                    <div class="flex justify-end items-center gap-3 flex-wrap">
+                                    <div class="flex flex-col items-end gap-2">
                                         @if (!$periodo->activo)
                                             @if ($periodo->estaVencido())
-                                                <form method="POST" action="{{ route('admin.periodos.reabrir', $periodo) }}" class="flex items-center gap-2">
+                                                <form method="POST" action="{{ route('admin.periodos.reabrir', $periodo) }}" class="flex items-center gap-2 whitespace-nowrap">
                                                     @csrf
                                                     <input type="date" name="nueva_fecha_fin" required min="{{ now()->addDay()->toDateString() }}"
                                                         class="rounded-md border-gray-300 shadow-sm text-xs px-2 py-1 w-32">
@@ -154,21 +155,21 @@
                                             @else
                                                 <form method="POST" action="{{ route('admin.periodos.activar', $periodo) }}">
                                                     @csrf
-                                                    <button type="submit" class="text-xs text-green-600 hover:text-green-800 font-medium">
+                                                    <button type="submit" class="text-xs text-green-600 hover:text-green-800 font-medium whitespace-nowrap">
                                                         Activar
                                                     </button>
                                                 </form>
                                             @endif
                                             @if (Auth::user()->esSuperAdmin())
                                                 {{-- Borrado completo: hay que escribir el nombre exacto del período. --}}
-                                                <form method="POST" action="{{ route('admin.periodos.destroy', $periodo) }}" class="flex items-center gap-2"
+                                                <form method="POST" action="{{ route('admin.periodos.destroy', $periodo) }}" class="flex items-center gap-2 whitespace-nowrap"
                                                     onsubmit="return confirm({{ Js::from('Se eliminará el período «' . $periodo->nombre . '» con sus ' . $periodo->prematriculas_count . ' matrícula(s), documentos y solicitudes de beca. Esta acción NO se puede deshacer. ¿Continuar?') }})">
                                                     @csrf
                                                     @method('DELETE')
                                                     <input type="text" name="confirmacion" required autocomplete="off"
                                                         placeholder="Escribí: {{ $periodo->nombre }}"
                                                         title="Escribí el nombre exacto del período para confirmar"
-                                                        class="rounded-md border-red-200 shadow-sm text-xs px-2 py-1 w-40 focus:border-red-400 focus:ring-red-400">
+                                                        class="rounded-md border-red-200 shadow-sm text-xs px-2 py-1 w-48 focus:border-red-400 focus:ring-red-400">
                                                     <button type="submit" class="text-xs text-red-600 hover:text-red-800 font-medium whitespace-nowrap">
                                                         Eliminar
                                                     </button>
@@ -187,6 +188,7 @@
                         @endforelse
                     </tbody>
                 </table>
+                </div>
             </div>
 
         </div>

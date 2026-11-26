@@ -7,8 +7,8 @@
 
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex items-center justify-between">
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+            <h2 class="font-bold text-2xl text-gray-900 leading-tight">
                 {{ $esTransporte ? 'Formulario TE-01 — Transporte Estudiantil' : 'Formulario de Comedor Estudiantil' }}
             </h2>
             <a href="{{ route('becas.index') }}" class="text-sm text-blue-600 hover:text-blue-800">← Volver</a>
@@ -16,7 +16,7 @@
     </x-slot>
 
     <div class="py-8">
-        <div class="max-w-4xl mx-auto sm:px-6 lg:px-8">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
 
             @if ($solicitud)
                 <div class="mb-4 p-3 bg-blue-50 border border-blue-100 rounded-lg text-xs text-blue-700">

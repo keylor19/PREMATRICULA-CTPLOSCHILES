@@ -7,6 +7,9 @@
     <title>Portal Académico Los Chiles</title>
 
     @fonts
+    <link rel="icon" type="image/jpeg" href="{{ asset('images/logo-ctp.jpg') }}">
+    <link rel="preconnect" href="https://fonts.bunny.net">
+    <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700,800,900&display=swap" rel="stylesheet" />
 
     {{-- Styles / Scripts del proyecto --}}
     @if (file_exists(public_path('build/manifest.json')) || file_exists(public_path('hot')))
@@ -22,8 +25,8 @@
 
         body {
             min-height: 100vh;
-            font-family: Arial, Helvetica, sans-serif;
-            background: linear-gradient(135deg, #003366, #0059b3, #0a74da);
+            font-family: 'Figtree', ui-sans-serif, system-ui, sans-serif;
+            background: radial-gradient(ellipse at top right, rgba(52, 211, 153, 0.18), transparent 55%), linear-gradient(135deg, #071d3e, #0b2f61 45%, #0d4a9a);
             color: white;
             overflow-x: hidden;
         }
@@ -203,7 +206,7 @@
                 </h1>
 
                 <p class="subtitle">
-                    Sistema institucional para la gestión académica  y Matricula Estudiantil.
+                    Sistema institucional para la gestión académica y matrícula estudiantil.
                 </p>
 
                 <p class="footer-text">

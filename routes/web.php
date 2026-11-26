@@ -82,11 +82,13 @@ Route::middleware(['auth:web', 'admin'])->prefix('admin')->name('admin.')->group
     // Configuración — general
     Route::get('/configuracion', [\App\Http\Controllers\Admin\ConfiguracionController::class, 'index'])->name('configuracion.index');
     Route::post('/configuracion/nivel', [\App\Http\Controllers\Admin\ConfiguracionController::class, 'guardarNivel'])->name('configuracion.nivel');
+    Route::post('/configuracion/nivel/{nivel}/secciones', [\App\Http\Controllers\Admin\ConfiguracionController::class, 'seccionesEspecialidad'])->name('configuracion.nivel.secciones');
 
     // Configuración — Diurna (secciones y talleres)
     Route::post('/configuracion/seccion/{seccion}/toggle', [\App\Http\Controllers\Admin\ConfiguracionController::class, 'toggleSeccion'])->name('configuracion.seccion.toggle');
     Route::post('/configuracion/seccion/taller', [\App\Http\Controllers\Admin\ConfiguracionController::class, 'guardarTallerSeccion'])->name('configuracion.seccion.taller');
     Route::patch('/configuracion/seccion/taller/{seccionTaller}/capacidad', [\App\Http\Controllers\Admin\ConfiguracionController::class, 'actualizarCapacidad'])->name('configuracion.seccion.taller.capacidad');
+    Route::post('/configuracion/seccion/taller/{seccionTaller}/toggle', [\App\Http\Controllers\Admin\ConfiguracionController::class, 'toggleTallerSeccion'])->name('configuracion.seccion.taller.toggle');
     Route::delete('/configuracion/seccion/taller/{seccionTaller}', [\App\Http\Controllers\Admin\ConfiguracionController::class, 'eliminarTallerSeccion'])->name('configuracion.seccion.taller.eliminar');
 
     // Configuración — Nocturna (carreras técnicas)

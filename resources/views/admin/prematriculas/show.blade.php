@@ -1,7 +1,7 @@
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex items-center justify-between">
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+            <h2 class="font-bold text-2xl text-gray-900 leading-tight">
                 Matrícula {{ $prematricula->codigo }}
             </h2>
             <div class="flex items-center gap-3">
@@ -53,7 +53,7 @@
     @endphp
 
     <div class="py-8">
-        <div class="max-w-4xl mx-auto sm:px-6 lg:px-8 space-y-4">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
 
             @if (session('success'))
                 <div class="p-4 bg-green-50 border border-green-200 rounded-lg text-sm text-green-700">
@@ -225,6 +225,11 @@
                             <div><dt class="text-gray-400">Técnica</dt><dd class="text-gray-900 font-medium">{{ $prematricula->tecnica_3 ?? '—' }}</dd></div>
                             <div class="md:col-span-2"><dt class="text-gray-400">Seguimiento</dt><dd class="text-gray-900 font-medium">{{ $prematricula->seguimiento_pn ?? '—' }}</dd></div>
                         @endif
+
+                    @elseif ($prematricula->nivel?->usa_especialidad)
+                        {{-- Diurna 10°-12°: especialidad técnica; la sección se asigna al formar los grupos --}}
+                        <div><dt class="text-gray-400">Especialidad técnica</dt><dd class="text-gray-900 font-medium">{{ $prematricula->carrera->nombre ?? '—' }}</dd></div>
+                        <div><dt class="text-gray-400">Sección</dt><dd class="text-gray-900 font-medium">{{ $prematricula->seccion->nombre ?? 'Sin asignar todavía' }}</dd></div>
 
                     @else
                         {{-- Diurna: sección + grupo de taller --}}

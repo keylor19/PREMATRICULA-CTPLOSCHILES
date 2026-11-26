@@ -1,7 +1,7 @@
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex items-center justify-between">
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+            <h2 class="font-bold text-2xl text-gray-900 leading-tight">
                 Solicitud {{ $prematricula->codigo }}
             </h2>
             <a href="{{ route('admin.prematriculas.index') }}" class="text-sm text-blue-600 hover:text-blue-800">
@@ -11,7 +11,7 @@
     </x-slot>
 
     <div class="py-8">
-        <div class="max-w-4xl mx-auto sm:px-6 lg:px-8 space-y-4">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
 
             @if (session('success'))
                 <div class="p-4 bg-green-50 border border-green-200 rounded-lg text-sm text-green-700">

@@ -1,12 +1,12 @@
 <x-app-layout>
     <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 leading-tight">
+        <h2 class="font-bold text-2xl text-gray-900 leading-tight">
             Solicitudes de Matrícula
         </h2>
     </x-slot>
 
     <div class="py-8">
-        <div class="max-w-6xl mx-auto sm:px-6 lg:px-8">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
 
             @if (session('success'))
                 <div class="mb-4 p-4 bg-green-50 border border-green-200 rounded-lg text-sm text-green-700">
@@ -72,7 +72,7 @@
             </div>
 
             {{-- Tabla --}}
-            <div class="bg-white shadow-sm rounded-lg border border-gray-200 overflow-hidden">
+            <div class="bg-white shadow-sm rounded-lg border border-gray-200 overflow-x-auto">
                 <table class="min-w-full divide-y divide-gray-200">
                     <thead class="bg-gray-50">
                         <tr>
@@ -81,7 +81,7 @@
                             <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Modalidad</th>
                             <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Nivel</th>
                             <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Sección</th>
-                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Grupo</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Grupo / Carrera</th>
                             <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Encargado</th>
                             <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Fecha</th>
                             <th class="px-4 py-3"></th>
@@ -103,7 +103,7 @@
                                 </td>
                                 <td class="px-4 py-3 text-sm text-gray-700">{{ $s->nivel->nombre ?? '—' }}</td>
                                 <td class="px-4 py-3 text-sm text-gray-700">{{ $s->seccion->nombre ?? '—' }}</td>
-                                <td class="px-4 py-3 text-sm text-gray-700">{{ $s->grupo_taller ? 'Grupo '.$s->grupo_taller : '—' }}</td>
+                                <td class="px-4 py-3 text-sm text-gray-700">{{ $s->carrera?->nombre ?? ($s->grupo_taller ? 'Grupo '.$s->grupo_taller : '—') }}</td>
                                 <td class="px-4 py-3 text-sm text-gray-700">{{ $s->tutor->nombre_completo }}</td>
                                 <td class="px-4 py-3 text-sm text-gray-500">{{ $s->created_at->format('d/m/Y') }}</td>
                                 <td class="px-4 py-3 text-sm text-right">

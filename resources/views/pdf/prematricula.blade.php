@@ -137,8 +137,13 @@
             <table class="nivel-info">
                 <tr>
                     <td style="width: 40%">Nivel: <strong>{{ $prematricula->nivel->nombre ?? '---' }}</strong></td>
-                    <td style="width: 60%">Carrera técnica: <strong>{{ $prematricula->carrera->nombre ?? '---' }}</strong></td>
+                    <td style="width: 60%">{{ $esNocturnaModalidad ? 'Carrera técnica' : 'Especialidad técnica' }}: <strong>{{ $prematricula->carrera->nombre ?? '---' }}</strong></td>
                 </tr>
+                @unless ($esNocturnaModalidad)
+                    <tr>
+                        <td colspan="2">Sección: <strong>{{ $prematricula->seccion->nombre ?? 'Se asigna al formar los grupos' }}</strong></td>
+                    </tr>
+                @endunless
             </table>
 
         @else

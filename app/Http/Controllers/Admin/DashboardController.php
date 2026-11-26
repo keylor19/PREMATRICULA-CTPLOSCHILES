@@ -53,7 +53,10 @@ class DashboardController extends Controller
                 $porSeccionPN   = [];
 
                 if ($esDiurna) {
+                    // Las secciones de 10°-12° (especialidad) no tienen talleres:
+                    // esos niveles se cuentan abajo, por carrera.
                     $secciones = Seccion::with(['nivel', 'talleres'])
+                        ->whereHas('nivel', fn ($q) => $q->where('usa_especialidad', false))
                         ->whereHas('prematriculas', function($q) use ($periodo, $mod) {
                             $q->where('periodo_id', $periodo->id)
                               ->where('modalidad_id', $mod->id);
@@ -113,8 +116,10 @@ class DashboardController extends Controller
                             'matriculados' => $matriculados,
                         ];
                     }
-                } else {
-                    // Nocturna: por carrera técnica
+                }
+
+                if (!$esPlanNacional) {
+                    // Nocturna, y especialidades técnicas de Diurna (10°-12°): por carrera
                     $carreras = Carrera::with(['nivel'])
                         ->where('modalidad_id', $mod->id)
                         ->where('activa', true)

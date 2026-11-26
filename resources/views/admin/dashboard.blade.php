@@ -1,12 +1,12 @@
 <x-app-layout>
     <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 leading-tight">
+        <h2 class="font-bold text-2xl text-gray-900 leading-tight">
             Dashboard — Matrículas en tiempo real
         </h2>
     </x-slot>
 
     <div class="py-8">
-        <div class="max-w-6xl mx-auto sm:px-6 lg:px-8 space-y-6">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
 
             {{-- Filtros --}}
             <div class="bg-white shadow-sm rounded-lg p-4 border border-gray-200">
@@ -61,23 +61,26 @@
                 </div>
 
                 {{-- Tarjetas de resumen --}}
-                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-                    <div class="bg-white shadow-sm rounded-lg p-5 border border-gray-200 text-center">
-                        <p class="text-3xl font-bold text-gray-900">{{ $stats['total'] }}</p>
-                        <p class="text-xs text-gray-400 mt-1 uppercase">Total registradas</p>
-                    </div>
-                    <div class="bg-white shadow-sm rounded-lg p-5 border border-yellow-200 text-center bg-yellow-50">
-                        <p class="text-3xl font-bold text-yellow-700">{{ $stats['pendiente'] }}</p>
-                        <p class="text-xs text-yellow-500 mt-1 uppercase">Pendientes</p>
-                    </div>
-                    <div class="bg-white shadow-sm rounded-lg p-5 border border-green-200 text-center bg-green-50">
-                        <p class="text-3xl font-bold text-green-700">{{ $stats['aprobada'] }}</p>
-                        <p class="text-xs text-green-500 mt-1 uppercase">Aprobadas</p>
-                    </div>
-                    <div class="bg-white shadow-sm rounded-lg p-5 border border-red-200 text-center bg-red-50">
-                        <p class="text-3xl font-bold text-red-700">{{ $stats['rechazada'] }}</p>
-                        <p class="text-xs text-red-500 mt-1 uppercase">Rechazadas</p>
-                    </div>
+                @php
+                    $tarjetas = [
+                        ['Total registradas', $stats['total'], 'text-blue-700', 'bg-blue-50 text-blue-600 ring-blue-100', 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z'],
+                        ['Pendientes', $stats['pendiente'], 'text-amber-600', 'bg-amber-50 text-amber-600 ring-amber-100', 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z'],
+                        ['Aprobadas', $stats['aprobada'], 'text-emerald-600', 'bg-emerald-50 text-emerald-600 ring-emerald-100', 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z'],
+                        ['Rechazadas', $stats['rechazada'], 'text-red-600', 'bg-red-50 text-red-600 ring-red-100', 'M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z'],
+                    ];
+                @endphp
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                    @foreach ($tarjetas as [$etiqueta, $valor, $colorValor, $colorIcono, $icono])
+                        <div class="bg-white shadow-sm rounded-xl p-5 border border-gray-200 flex items-center gap-4">
+                            <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg ring-1 ring-inset {{ $colorIcono }}">
+                                <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icono }}"/></svg>
+                            </span>
+                            <div class="min-w-0">
+                                <p class="text-3xl font-bold tabular-nums {{ $colorValor }}">{{ $valor }}</p>
+                                <p class="text-xs font-medium text-gray-500 uppercase tracking-wide truncate">{{ $etiqueta }}</p>
+                            </div>
+                        </div>
+                    @endforeach
                 </div>
 
                 {{-- Bloques por modalidad --}}
@@ -91,7 +94,7 @@
                         @if ($bloque['esPlanNacional'])
                             {{-- Plan Nacional: tabla simple por sección --}}
                             @if (count($bloque['porSeccionPN']) > 0)
-                                <div class="bg-white shadow-sm rounded-lg border border-gray-200 overflow-hidden">
+                                <div class="bg-white shadow-sm rounded-lg border border-gray-200 overflow-x-auto">
                                     <table class="min-w-full divide-y divide-gray-200">
                                         <thead class="bg-gray-50">
                                             <tr>
@@ -121,7 +124,7 @@
 
                         @elseif ($bloque['esDiurna'])
                             @if (count($bloque['porSeccion']) > 0)
-                                <div class="bg-white shadow-sm rounded-lg border border-gray-200 overflow-hidden">
+                                <div class="bg-white shadow-sm rounded-lg border border-gray-200 overflow-x-auto">
                                     <table class="min-w-full divide-y divide-gray-200">
                                         <thead class="bg-gray-50">
                                             <tr>
@@ -184,10 +187,12 @@
                                     </table>
                                 </div>
                             @endif
+                        @endif
 
-                        @else
+                        {{-- Nocturna y especialidades técnicas de Diurna (10°-12°) --}}
+                        @if (!$bloque['esPlanNacional'])
                             @if (count($bloque['porCarrera']) > 0)
-                                <div class="bg-white shadow-sm rounded-lg border border-gray-200 overflow-hidden">
+                                <div class="bg-white shadow-sm rounded-lg border border-gray-200 overflow-x-auto">
                                     <table class="min-w-full divide-y divide-gray-200">
                                         <thead class="bg-gray-50">
                                             <tr>

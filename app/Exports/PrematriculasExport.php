@@ -40,9 +40,23 @@ class PrematriculasExport implements Export, WithMultipleSheets
                 $sheets[] = new SeccionSheet($seccion, $this->periodoId, $this->modalidadId);
             }
 
+            // Especialidades técnicas (10°-12°): una hoja por carrera, tengan o
+            // no sección asignada todavía.
+            $carreraIds = Prematricula::where('periodo_id', $this->periodoId)
+                ->where('modalidad_id', $this->modalidadId)
+                ->whereNotNull('carrera_id')
+                ->pluck('carrera_id')
+                ->unique();
+
+            foreach (Carrera::with('nivel')->whereIn('id', $carreraIds)->orderBy('nivel_id')->orderBy('nombre')->get() as $carrera) {
+                $sheets[] = new CarreraSheet($carrera, $this->periodoId, $this->modalidadId);
+            }
+
+            // Sin sección ni especialidad (la hoja filtra igual).
             $sinSeccion = Prematricula::where('periodo_id', $this->periodoId)
                 ->where('modalidad_id', $this->modalidadId)
                 ->whereNull('seccion_id')
+                ->whereNull('carrera_id')
                 ->count();
 
             if ($sinSeccion > 0) {

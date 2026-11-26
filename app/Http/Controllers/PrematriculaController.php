@@ -26,7 +26,7 @@ class PrematriculaController extends Controller
     $periodo = Periodo::activo();
 
     $prematriculas = Prematricula::where('user_id', Auth::id())
-        ->with(['estudiante', 'tutor', 'documentos', 'nivel', 'seccion', 'periodo', 'modalidad'])
+        ->with(['estudiante', 'tutor', 'documentos', 'nivel', 'seccion', 'carrera', 'periodo', 'modalidad'])
         ->latest()
         ->get();
 
@@ -123,20 +123,21 @@ private function datosNivelesPara(\App\Models\Modalidad $modalidad): array
       ->where('modalidad_id', $modalidad->id)
       ->get();
 
-    $nivelesJs = $niveles->map(function($n) use ($esNocturna, $esPlanNacional) {
-        if ($esNocturna) {
-            $carreras = $n->carreras->where('activa', true)->values()->map(function($c) {
-                return [
-                    'id'     => $c->id,
-                    'nombre' => $c->nombre,
-                    'llena'  => $c->estaLlena(),
-                    'cupos'  => $c->cuposDisponibles(),
-                ];
-            });
+    $carrerasDe = fn ($n) => $n->carreras->where('activa', true)->values()->map(fn ($c) => [
+        'id'     => $c->id,
+        'nombre' => $c->nombre,
+        'llena'  => $c->estaLlena(),
+        'cupos'  => $c->cuposDisponibles(),
+    ]);
+
+    $nivelesJs = $niveles->map(function($n) use ($esNocturna, $esPlanNacional, $carrerasDe) {
+        if ($esNocturna || $n->usa_especialidad) {
+            // Nocturna, y Diurna 10°-12°: se matricula por carrera técnica.
+            $carreras = $carrerasDe($n);
 
             return [
                 'id'       => $n->id,
-                'tipo'     => 'nocturna',
+                'tipo'     => $esNocturna ? 'nocturna' : 'especialidad',
                 'numero'   => $n->numero,
                 'carreras' => $carreras,
                 'opciones' => $carreras->map(fn($c) => ['id' => $c['id'], 'nombre' => $c['nombre']]),
@@ -154,7 +155,7 @@ private function datosNivelesPara(\App\Models\Modalidad $modalidad): array
             ];
         } else {
             $secciones = $n->secciones->where('activa', true)->values()->map(function($s) {
-                $talleres = $s->talleres->map(function($t) {
+                $talleres = $s->talleres->where('activo', true)->values()->map(function($t) {
                     return [
                         'id'     => $t->id,
                         'nombre' => $t->nombre,
@@ -345,7 +346,7 @@ private function reglasPrematricula(bool $esNocturnaMayor, ?int $ignorarEstudian
  * y estén activos. Sin esto, un POST armado a mano podía matricular en
  * otra modalidad o en una sección desactivada.
  */
-private function validarSeleccion(array $validado): void
+private function validarSeleccion(array &$validado): void
 {
     /** @var \App\Models\User $usuario */
     $usuario = Auth::user();
@@ -360,6 +361,21 @@ private function validarSeleccion(array $validado): void
         throw ValidationException::withMessages(['nivel_id' => 'El nivel elegido no pertenece a la modalidad o no está activo.']);
     }
 
+    // Niveles de especialidad técnica (Diurna 10°-12°): se matricula por
+    // carrera; la sección se asigna después, cuando se forman los grupos.
+    if ($nivel->usa_especialidad) {
+        if (empty($validado['carrera_id'])) {
+            throw ValidationException::withMessages(['carrera_id' => 'Seleccioná la especialidad técnica.']);
+        }
+        foreach (['seccion_id', 'grupo_taller', 'taller_segunda_opcion_id', 'taller_tercera_opcion_id', 'taller_cuarta_opcion_id'] as $campo) {
+            $validado[$campo] = null;
+        }
+    } elseif ($modalidad->nombre === 'Diurna') {
+        foreach (['carrera_id', 'carrera_segunda_opcion_id', 'carrera_tercera_opcion_id', 'carrera_cuarta_opcion_id'] as $campo) {
+            $validado[$campo] = null;
+        }
+    }
+
     if (!empty($validado['seccion_id'])
         && !\App\Models\Seccion::where('nivel_id', $nivel->id)->where('activa', true)->whereKey($validado['seccion_id'])->exists()) {
         throw ValidationException::withMessages(['seccion_id' => 'La sección elegida no pertenece al nivel o no está activa.']);
@@ -372,8 +388,8 @@ private function validarSeleccion(array $validado): void
 
     foreach (['taller_segunda_opcion_id', 'taller_tercera_opcion_id', 'taller_cuarta_opcion_id'] as $campo) {
         if (!empty($validado[$campo])
-            && !\App\Models\SeccionTaller::whereKey($validado[$campo])->whereHas('seccion', fn ($q) => $q->where('nivel_id', $nivel->id))->exists()) {
-            throw ValidationException::withMessages([$campo => 'La opción de taller no pertenece al nivel elegido.']);
+            && !\App\Models\SeccionTaller::whereKey($validado[$campo])->where('activo', true)->whereHas('seccion', fn ($q) => $q->where('nivel_id', $nivel->id))->exists()) {
+            throw ValidationException::withMessages([$campo => 'La opción de taller no pertenece al nivel elegido o ya no está disponible.']);
         }
     }
 
@@ -442,6 +458,12 @@ private function validarSeleccion(array $validado): void
             ->where('grupo', $validado['grupo_taller'])
             ->lockForUpdate()
             ->first();
+
+        if ($tallerGrupo && !$tallerGrupo->activo) {
+            throw ValidationException::withMessages([
+                'grupo_taller' => 'El taller seleccionado ya no está disponible.',
+            ]);
+        }
 
         if ($tallerGrupo && $tallerGrupo->estaLleno()) {
             throw ValidationException::withMessages([
@@ -986,6 +1008,12 @@ public function ratificarStore(Request $request, Estudiante $estudiante)
                 ->where('grupo', $validado['grupo_taller'])
                 ->lockForUpdate()
                 ->first();
+
+            if ($tallerGrupo && !$tallerGrupo->activo) {
+                throw ValidationException::withMessages([
+                    'grupo_taller' => 'El taller seleccionado ya no está disponible.',
+                ]);
+            }
 
             if ($tallerGrupo && $tallerGrupo->estaLleno()) {
                 throw ValidationException::withMessages([

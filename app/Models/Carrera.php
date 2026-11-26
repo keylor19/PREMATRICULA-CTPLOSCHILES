@@ -35,11 +35,41 @@ class Carrera extends Model
         return $this->hasMany(Prematricula::class);
     }
 
+    /**
+     * Cupos ocupados en el período activo (las carreras se reutilizan de un
+     * año a otro, igual que los talleres).
+     */
     public function cuposOcupados(): int
     {
-        return Prematricula::where('carrera_id', $this->id)
+        $periodoId = Periodo::activo()?->id;
+        if (!$periodoId) {
+            return 0;
+        }
+
+        return Prematricula::where('periodo_id', $periodoId)
+            ->where('carrera_id', $this->id)
             ->whereIn('estado', ['pendiente', 'aprobada'])
             ->count();
+    }
+
+    /**
+     * Si alguna matrícula del período activo usa esta carrera (asignada o
+     * como 2ª-4ª opción). Las de años anteriores no impiden borrarla.
+     */
+    public function usadaEnPeriodoActivo(): bool
+    {
+        $periodoId = Periodo::activo()?->id;
+        if (!$periodoId) {
+            return false;
+        }
+
+        return Prematricula::where('periodo_id', $periodoId)
+            ->where(fn ($q) => $q
+                ->where('carrera_id', $this->id)
+                ->orWhere('carrera_segunda_opcion_id', $this->id)
+                ->orWhere('carrera_tercera_opcion_id', $this->id)
+                ->orWhere('carrera_cuarta_opcion_id', $this->id))
+            ->exists();
     }
 
     public function cuposDisponibles(): int

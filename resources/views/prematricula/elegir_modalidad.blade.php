@@ -1,12 +1,12 @@
 <x-app-layout>
     <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 leading-tight">
+        <h2 class="font-bold text-2xl text-gray-900 leading-tight">
             Seleccionar la modalidad de matricula:
         </h2>
     </x-slot>
 
     <div class="py-8">
-        <div class="max-w-xl mx-auto sm:px-6 lg:px-8">
+        <div class="max-w-xl mx-auto px-4 sm:px-6 lg:px-8">
 
             <div class="mb-4 p-3 bg-blue-50 border border-blue-100 rounded-lg text-xs text-blue-700">
                 📅 Período activo: <strong>{{ $periodo->nombre }}</strong>

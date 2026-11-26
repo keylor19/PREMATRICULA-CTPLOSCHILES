@@ -8,7 +8,9 @@ use App\Models\Seccion;
 use App\Models\SeccionTaller;
 use App\Models\Carrera;
 use App\Models\Modalidad;
+use App\Models\Prematricula;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class ConfiguracionController extends Controller
 {
@@ -29,15 +31,20 @@ class ConfiguracionController extends Controller
 
     public function guardarNivel(Request $request)
     {
-
-   
         $validado = $request->validate([
-            'modalidad_id'   => 'required|exists:modalidades,id',
-            'numero'         => 'required|string|max:20',
-            'nombre'         => 'required|string|max:100',
-            'seccion_inicio' => 'nullable|integer|min:1',
-            'seccion_fin'    => 'nullable|integer|min:1|gte:seccion_inicio',
+            'modalidad_id'     => 'required|exists:modalidades,id',
+            'numero'           => 'required|string|max:20',
+            'nombre'           => 'required|string|max:100',
+            'usa_especialidad' => 'nullable|boolean',
+            'seccion_inicio'   => 'nullable|integer|min:1',
+            'seccion_fin'      => 'nullable|integer|min:1|gte:seccion_inicio',
         ]);
+
+        $modalidad = Modalidad::findOrFail($validado['modalidad_id']);
+
+        // Solo Diurna tiene niveles de especialidad técnica (10°-12°): se
+        // matriculan por carrera, sin secciones hasta que se formen los grupos.
+        $usaEspecialidad = $modalidad->nombre === 'Diurna' && $request->boolean('usa_especialidad');
 
         $nivel = Nivel::updateOrCreate(
             [
@@ -45,20 +52,50 @@ class ConfiguracionController extends Controller
                 'numero'       => $validado['numero'],
             ],
             [
-                'nombre'         => $validado['nombre'],
-                'seccion_inicio' => $validado['seccion_inicio'] ?? 1,
-                'seccion_fin'    => $validado['seccion_fin'] ?? 1,
-                'activo'         => true,
+                'nombre'           => $validado['nombre'],
+                'usa_especialidad' => $usaEspecialidad,
+                'seccion_inicio'   => $validado['seccion_inicio'] ?? 1,
+                'seccion_fin'      => $validado['seccion_fin'] ?? 1,
+                'activo'           => true,
             ]
         );
 
-        // Generar secciones para modalidades que las usan (Diurna y Plan Nacional)
-$modalidad = Modalidad::find($validado['modalidad_id']);
-if (in_array($modalidad->nombre, ['Diurna', 'Plan Nacional']) && !empty($validado['seccion_inicio']) && !empty($validado['seccion_fin'])) {
-    $nivel->generarSecciones();
-}
+        // Diurna y Plan Nacional generan sus secciones al guardar; los niveles
+        // de especialidad las forman después, desde su propio formulario.
+        if (in_array($modalidad->nombre, ['Diurna', 'Plan Nacional'])
+            && !$usaEspecialidad
+            && !empty($validado['seccion_inicio']) && !empty($validado['seccion_fin'])) {
+            $nivel->generarSecciones();
+        }
 
         return back()->with('success', "Nivel {$nivel->nombre} configurado correctamente.");
+    }
+
+    /**
+     * Secciones de un nivel de especialidad técnica: se crean cuando la
+     * administración ya formó los grupos. Sin rango, se quitan las secciones
+     * (las que tengan matrículas asignadas quedan desactivadas).
+     */
+    public function seccionesEspecialidad(Request $request, Nivel $nivel)
+    {
+        abort_unless($nivel->usa_especialidad, 404);
+
+        if ($request->boolean('quitar')) {
+            $desactivadas = $nivel->quitarSecciones();
+            return back()->with('success', $desactivadas > 0
+                ? "Secciones de {$nivel->nombre} quitadas. {$desactivadas} quedaron desactivadas porque ya tienen estudiantes asignados."
+                : "Secciones de {$nivel->nombre} quitadas.");
+        }
+
+        $validado = $request->validate([
+            'seccion_inicio' => 'required|integer|min:1',
+            'seccion_fin'    => 'required|integer|min:1|gte:seccion_inicio',
+        ]);
+
+        $nivel->update($validado);
+        $nivel->generarSecciones();
+
+        return back()->with('success', "Secciones de {$nivel->nombre} listas: {$nivel->numero}-{$validado['seccion_inicio']} a {$nivel->numero}-{$validado['seccion_fin']}. Asigná a cada estudiante su sección desde \"Editar\" en Matrículas.");
     }
 
     // ===== MÉTODOS PARA DIURNA (secciones y talleres) =====
@@ -98,21 +135,31 @@ if (in_array($modalidad->nombre, ['Diurna', 'Plan Nacional']) && !empty($validad
         return back()->with('success', "Sección {$seccion->nombre} {$estado}.");
     }
 
+    public function toggleTallerSeccion(SeccionTaller $seccionTaller)
+    {
+        $seccionTaller->update(['activo' => !$seccionTaller->activo]);
+        $estado = $seccionTaller->activo ? 'activado' : 'desactivado';
+        return back()->with('success', "Taller {$seccionTaller->nombre} {$estado}.");
+    }
+
     public function eliminarTallerSeccion(SeccionTaller $seccionTaller)
     {
-        // Mismo criterio que con las carreras: no se borra un taller en uso.
-        // Además, las opciones 2ª-4ª lo referencian por FK y el borrado fallaba con error 500.
-        $enUso = $seccionTaller->cuposOcupados() > 0
-            || \App\Models\Prematricula::where('taller_segunda_opcion_id', $seccionTaller->id)
-                ->orWhere('taller_tercera_opcion_id', $seccionTaller->id)
-                ->orWhere('taller_cuarta_opcion_id', $seccionTaller->id)
-                ->exists();
-
-        if ($enUso) {
-            return back()->with('error', 'No se puede eliminar un taller que ya tiene estudiantes matriculados o que fue elegido como opción.');
+        // Solo se bloquea si lo usa una matrícula del período activo; esas
+        // quedarían sin taller. Para dejar de ofrecerlo, desactivarlo.
+        if ($seccionTaller->usadoEnPeriodoActivo()) {
+            return back()->with('error', "No se puede eliminar el taller {$seccionTaller->nombre}: tiene matrículas en el período activo. Desactívelo para que no se siga ofreciendo.");
         }
 
-        $seccionTaller->delete();
+        DB::transaction(function () use ($seccionTaller) {
+            // Matrículas de años anteriores que lo eligieron como 2ª-4ª opción:
+            // se les quita la referencia (la FK impedía el borrado). Las que lo
+            // tenían asignado conservan su sección y grupo.
+            foreach (['taller_segunda_opcion_id', 'taller_tercera_opcion_id', 'taller_cuarta_opcion_id'] as $campo) {
+                Prematricula::where($campo, $seccionTaller->id)->update([$campo => null]);
+            }
+            $seccionTaller->delete();
+        });
+
         return back()->with('success', 'Taller eliminado.');
     }
 
@@ -156,10 +203,19 @@ if (in_array($modalidad->nombre, ['Diurna', 'Plan Nacional']) && !empty($validad
 
     public function eliminarCarrera(Carrera $carrera)
     {
-        if ($carrera->prematriculas()->count() > 0) {
-            return back()->with('error', 'No se puede eliminar una carrera que ya tiene prematrículas registradas.');
+        if ($carrera->usadaEnPeriodoActivo()) {
+            return back()->with('error', "No se puede eliminar la carrera {$carrera->nombre}: tiene matrículas en el período activo. Desactívela para que no se siga ofreciendo.");
         }
-        $carrera->delete();
+
+        DB::transaction(function () use ($carrera) {
+            // Matrículas de años anteriores: quedan sin carrera (se muestran
+            // como "—") en vez de impedir el borrado por la FK.
+            foreach (['carrera_id', 'carrera_segunda_opcion_id', 'carrera_tercera_opcion_id', 'carrera_cuarta_opcion_id'] as $campo) {
+                Prematricula::where($campo, $carrera->id)->update([$campo => null]);
+            }
+            $carrera->delete();
+        });
+
         return back()->with('success', 'Carrera eliminada.');
     }
 }

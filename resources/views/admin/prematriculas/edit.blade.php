@@ -1,7 +1,7 @@
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex items-center justify-between">
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+            <h2 class="font-bold text-2xl text-gray-900 leading-tight">
                 Editar matrícula {{ $prematricula->codigo }}
             </h2>
             <a href="{{ route('admin.prematriculas.show', $prematricula) }}" class="text-sm text-blue-600 hover:text-blue-800">
@@ -34,7 +34,7 @@
     @endphp
 
     <div class="py-8">
-        <div class="max-w-3xl mx-auto sm:px-6 lg:px-8">
+        <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
 
             @if ($errors->any())
                 <div class="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg text-sm text-red-700">
@@ -346,21 +346,47 @@
                                 </select>
                             </div>
                         @else
+                            @php $nivelesEspecialidad = $niveles->where('usa_especialidad', true); @endphp
+                            @if ($esDiurna && $nivelesEspecialidad->isNotEmpty())
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Especialidad técnica (10°-12°)</label>
+                                    <select name="carrera_id" class="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                                        <option value="">— No aplica (7°-9°) —</option>
+                                        @foreach ($nivelesEspecialidad as $nivel)
+                                            <optgroup label="{{ $nivel->nombre }}">
+                                                @foreach ($nivel->carreras as $carrera)
+                                                    <option value="{{ $carrera->id }}" {{ $prematricula->carrera_id == $carrera->id ? 'selected' : '' }}>
+                                                        {{ $carrera->nombre }}
+                                                    </option>
+                                                @endforeach
+                                            </optgroup>
+                                        @endforeach
+                                    </select>
+                                </div>
+                            @endif
+
                             <div>
                                 <label class="block text-sm font-medium text-gray-700 mb-1">Sección</label>
                                 <select name="seccion_id" class="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
-                                    <option value="">Sin preferencia</option>
+                                    <option value="">{{ $prematricula->nivel?->usa_especialidad ? 'Sin asignar todavía' : 'Sin preferencia' }}</option>
                                     @foreach ($niveles as $nivel)
-                                        @foreach ($nivel->secciones as $seccion)
-                                            <option value="{{ $seccion->id }}" {{ $prematricula->seccion_id == $seccion->id ? 'selected' : '' }}>
-                                                {{ $seccion->nombre }}
-                                            </option>
-                                        @endforeach
+                                        @if ($nivel->secciones->isNotEmpty())
+                                            <optgroup label="{{ $nivel->nombre }}">
+                                                @foreach ($nivel->secciones as $seccion)
+                                                    <option value="{{ $seccion->id }}" {{ $prematricula->seccion_id == $seccion->id ? 'selected' : '' }}>
+                                                        {{ $seccion->nombre }}
+                                                    </option>
+                                                @endforeach
+                                            </optgroup>
+                                        @endif
                                     @endforeach
                                 </select>
+                                @if ($prematricula->nivel?->usa_especialidad)
+                                    <p class="text-xs text-gray-400 mt-1">Asígnela cuando la institución haya formado los grupos (las secciones se crean en Configuración).</p>
+                                @endif
                             </div>
 
-                            @if ($esDiurna)
+                            @if ($esDiurna && !$prematricula->nivel?->usa_especialidad)
                                 <div>
                                     <label class="block text-sm font-medium text-gray-700 mb-1">Grupo de taller</label>
                                     <select name="grupo_taller" class="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">

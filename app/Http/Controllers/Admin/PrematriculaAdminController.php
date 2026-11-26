@@ -17,7 +17,7 @@ class PrematriculaAdminController extends Controller
 {
     public function index(Request $request)
     {
-        $solicitudes = Prematricula::with(['estudiante', 'tutor', 'nivel', 'seccion', 'modalidad', 'periodo'])
+        $solicitudes = Prematricula::with(['estudiante', 'tutor', 'nivel', 'seccion', 'carrera', 'modalidad', 'periodo'])
             ->when($request->modalidad_id, function ($query) use ($request) {
                 $query->where('modalidad_id', $request->modalidad_id);
             })
@@ -176,6 +176,23 @@ class PrematriculaAdminController extends Controller
 
         $validado = $request->validate($reglas);
 
+        // La sección y la carrera deben ser del nivel elegido. En 10°-12° de
+        // Diurna (especialidad) no hay grupo de taller; en 7°-9°, no hay carrera.
+        $nivelElegido = Nivel::find($validado['nivel_id']);
+        if (!empty($validado['seccion_id'])
+            && !\App\Models\Seccion::where('nivel_id', $nivelElegido->id)->whereKey($validado['seccion_id'])->exists()) {
+            return back()->withInput()->withErrors(['seccion_id' => 'La sección elegida no pertenece al nivel.']);
+        }
+        if (!empty($validado['carrera_id'])
+            && !\App\Models\Carrera::where('nivel_id', $nivelElegido->id)->whereKey($validado['carrera_id'])->exists()) {
+            return back()->withInput()->withErrors(['carrera_id' => 'La especialidad/carrera elegida no pertenece al nivel.']);
+        }
+        if ($nivelElegido->usa_especialidad) {
+            $validado['grupo_taller'] = null;
+        } elseif ($prematricula->modalidad?->nombre === 'Diurna') {
+            $validado['carrera_id'] = null;
+        }
+
         // Correo MEP fallback
         $emailMep = $validado['est_email_mep'] ?? null;
         if (empty($emailMep)) {
@@ -250,9 +267,7 @@ class PrematriculaAdminController extends Controller
             ]);
 
             // Quitar encargados 2 y 3 si existían
-            $extraIds = $prematricula->tutores->where('id', '!=', $prematricula->tutor_id)->pluck('id');
-            $prematricula->tutores()->detach($extraIds);
-            \App\Models\Tutor::whereIn('id', $extraIds)->delete();
+            $this->quitarEncargadosExtra($prematricula);
 
         } else {
             // Encargado 1 (principal): actualizar el tutor existente
@@ -267,10 +282,8 @@ class PrematriculaAdminController extends Controller
                 'direccion'           => $validado['tut_dir'] ?? null,
             ]);
 
-            // Encargados 2 y 3: los borramos y recreamos según lo enviado
-            $extraIds = $prematricula->tutores->where('id', '!=', $prematricula->tutor_id)->pluck('id');
-            $prematricula->tutores()->detach($extraIds);
-            \App\Models\Tutor::whereIn('id', $extraIds)->delete();
+            // Encargados 2 y 3: los quitamos y recreamos según lo enviado
+            $this->quitarEncargadosExtra($prematricula);
 
             foreach (['tut2' => 2, 'tut3' => 3] as $prefijo => $num) {
                 if (!empty($validado[$prefijo . '_nombre'])) {
@@ -356,6 +369,28 @@ class PrematriculaAdminController extends Controller
 
         return redirect()->route('admin.prematriculas.show', $prematricula)
             ->with('success', 'Matrícula actualizada correctamente.');
+    }
+
+    /**
+     * Desliga los encargados 2 y 3 de la matrícula y borra solo los que ya
+     * no use ninguna otra. Al ratificar se reutilizan los encargados del
+     * período anterior, y tutores.id borra en cascada: eliminarlos sin más
+     * le quitaba el encargado a la matrícula del año anterior, o borraba
+     * esa matrícula completa si era su encargado principal.
+     */
+    private function quitarEncargadosExtra(Prematricula $prematricula): void
+    {
+        $extraIds = $prematricula->tutores->where('id', '!=', $prematricula->tutor_id)->pluck('id');
+        if ($extraIds->isEmpty()) {
+            return;
+        }
+
+        $prematricula->tutores()->detach($extraIds);
+
+        \App\Models\Tutor::whereIn('id', $extraIds)
+            ->whereNotIn('id', Prematricula::select('tutor_id'))
+            ->whereNotIn('id', DB::table('prematricula_tutores')->select('tutor_id'))
+            ->delete();
     }
 
     public function destroy(Prematricula $prematricula)

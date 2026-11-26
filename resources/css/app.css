@@ -1,3 +1,89 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/*
+ * Ajustes globales de estilo. Van en "base" para que las clases utilitarias
+ * de cada vista sigan mandando: esto solo mejora lo que la vista no define.
+ */
+@layer base {
+    html {
+        scroll-behavior: smooth;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+        @apply bg-slate-50 text-slate-800;
+    }
+
+    ::selection {
+        @apply bg-brand-200 text-brand-950;
+    }
+
+    h1, h2, h3 {
+        @apply tracking-tight;
+    }
+
+    /* Transiciones suaves en todo lo que se puede tocar. */
+    a, button, [type='submit'], [type='button'], summary {
+        @apply transition-colors duration-150;
+    }
+
+    button:disabled, [type='submit']:disabled {
+        @apply cursor-not-allowed opacity-60;
+    }
+
+    /* Campos de formulario: bordes suaves y foco con el azul institucional. */
+    [type='text'], [type='email'], [type='password'], [type='number'], [type='date'],
+    [type='tel'], [type='search'], [type='url'], [type='datetime-local'], select, textarea {
+        @apply border-slate-300 bg-white text-slate-900 placeholder:text-slate-400;
+    }
+
+    [type='text']:focus, [type='email']:focus, [type='password']:focus, [type='number']:focus,
+    [type='date']:focus, [type='tel']:focus, [type='search']:focus, [type='url']:focus,
+    [type='datetime-local']:focus, select:focus, textarea:focus {
+        @apply border-brand-500 ring-brand-500/30;
+    }
+
+    [type='checkbox'], [type='radio'] {
+        @apply border-slate-300 text-brand-600 focus:ring-brand-500;
+    }
+
+    [type='file'] {
+        @apply text-sm text-slate-600;
+    }
+
+    [type='file']::file-selector-button {
+        @apply mr-3 cursor-pointer rounded-md border-0 bg-brand-50 px-3 py-1.5 text-sm font-medium text-brand-700 transition-colors hover:bg-brand-100;
+    }
+
+    /* Tablas: encabezado discreto y filas más legibles. */
+    table thead th {
+        @apply tracking-wider text-slate-500;
+    }
+
+    table tbody tr {
+        @apply transition-colors;
+    }
+}
+
+@layer components {
+    /* Barra superior: el enlace de navegación activo. */
+    .nav-pill {
+        @apply inline-flex items-center rounded-md px-3 py-2 text-sm font-medium text-brand-100 hover:bg-white/10 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60;
+    }
+
+    .nav-pill-activo {
+        @apply bg-white/15 text-white shadow-sm ring-1 ring-inset ring-white/20;
+    }
+}
+
+/* Paginación de Laravel: botones redondeados con el color institucional. */
+nav[role='navigation'] span[aria-current='page'] > span {
+    @apply border-brand-600 bg-brand-600 text-white;
+}
+
+/* Alpine: evita el parpadeo de elementos que arrancan ocultos. */
+[x-cloak] {
+    display: none !important;
+}
