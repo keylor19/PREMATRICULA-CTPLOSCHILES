@@ -63,6 +63,8 @@ return [
             'path' => storage_path('logs/laravel.log'),
             'level' => env('LOG_LEVEL', 'debug'),
             'replace_placeholders' => true,
+            // Lo escriben el sitio (www-data) y la cola (otro usuario del grupo).
+            'permission' => 0664,
         ],
 
         'daily' => [

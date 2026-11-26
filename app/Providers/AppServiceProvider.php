@@ -12,7 +12,17 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // El sitio corre como www-data y la cola de correos (cron) / tinker
+        // como otro usuario. Si comparten la carpeta de vistas compiladas,
+        // al cambiar una plantilla uno no puede actualizar lo que compiló el
+        // otro (touch() → "Operation not permitted") y el sitio da error 500.
+        // Por eso los procesos de consola compilan en su propia carpeta.
+        if ($this->app->runningInConsole()) {
+            $comando = $_SERVER['argv'][1] ?? '';
+            if (str_starts_with($comando, 'queue:') || str_starts_with($comando, 'schedule:') || $comando === 'tinker') {
+                config(['view.compiled' => storage_path('framework/views-cola')]);
+            }
+        }
     }
 
     /**

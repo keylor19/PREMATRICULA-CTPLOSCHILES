@@ -52,6 +52,14 @@ class PrematriculaRecibida extends Mailable implements ShouldQueue
             return [];
         }
 
+        // Si la boleta no llegó a guardarse, se envía el correo igual (sin
+        // adjunto) en vez de fallar entero: la boleta se puede descargar
+        // desde el sistema.
+        if (!\Illuminate\Support\Facades\Storage::disk('local')->exists($this->rutaPdf)) {
+            Log::warning('Correo de la matrícula ' . $this->prematricula->codigo . ' enviado sin PDF: no existe ' . $this->rutaPdf);
+            return [];
+        }
+
         return [
             Attachment::fromStorageDisk('local', $this->rutaPdf)
                 ->as('Matricula-' . $this->prematricula->codigo . '.pdf')

@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
 
-    <title>Portal Académico Los Chiles</title>
+    <title>Sistema de Matrícula - Colegio Técnico Profesional Los Chiles</title>
 
     @fonts
     <link rel="icon" type="image/jpeg" href="{{ asset('images/logo-ctp.jpg') }}">
@@ -108,6 +108,14 @@
             text-shadow: 0 7px 18px rgba(0, 0, 0, 0.45);
         }
 
+        .title-sub {
+            display: block;
+            margin-top: 0.4rem;
+            font-size: 0.5em;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+
         .subtitle {
             margin-top: 18px;
             font-size: 1.35rem;
@@ -202,7 +210,8 @@
                 >
 
                 <h1 class="title">
-                    Portal Académico<br>Los Chiles
+                    Sistema de Matrícula
+                    <span class="title-sub">de Colegio Técnico Profesional Los Chiles</span>
                 </h1>
 
                 <p class="subtitle">

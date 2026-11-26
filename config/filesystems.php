@@ -36,6 +36,15 @@ return [
             'serve' => true,
             'throw' => false,
             'report' => false,
+            // El servidor web (www-data) y el proceso de la cola de correos
+            // (otro usuario del grupo www-data) leen y escriben los mismos
+            // PDFs y documentos: carpetas y archivos con permiso de grupo.
+            // Con los valores por defecto (0700/0600) uno no podía leer lo que
+            // creaba el otro y la descarga del PDF daba error 500.
+            'permissions' => [
+                'file' => ['public' => 0664, 'private' => 0664],
+                'dir'  => ['public' => 0775, 'private' => 0775],
+            ],
         ],
 
         'public' => [
