@@ -19,6 +19,9 @@ Route::get('/dashboard', function () {
     if ($usuario->esAdmin()) {
         return redirect()->route('admin.dashboard');
     }
+    if ($usuario->esAuxiliar()) {
+        return redirect()->route('admin.prematriculas.index');
+    }
     return redirect()->route('prematricula.index');
 })->middleware(['auth:web', 'verified'])->name('dashboard');
 
@@ -62,20 +65,24 @@ Route::middleware(['auth:becas', 'becas'])->prefix('becas')->name('becas.')->gro
         ->whereIn('tipo', ['transporte', 'comedor'])->name('guardar');
 });
 
+// ===== Matrículas: administradores y auxiliares administrativas =====
+Route::middleware(['auth:web', 'matriculas'])->prefix('admin')->name('admin.')->group(function () {
+    // Exportar Excel (debe ir antes de {prematricula} para no confundirse)
+    Route::get('/prematriculas/exportar/excel', [PrematriculaAdminController::class, 'exportarExcel'])->name('prematriculas.exportar');
+
+    Route::get('/prematriculas', [PrematriculaAdminController::class, 'index'])->name('prematriculas.index');
+    Route::get('/prematriculas/{prematricula}', [PrematriculaAdminController::class, 'show'])->name('prematriculas.show');
+    Route::get('/prematriculas/{prematricula}/editar', [PrematriculaAdminController::class, 'edit'])->name('prematriculas.edit');
+    Route::put('/prematriculas/{prematricula}', [PrematriculaAdminController::class, 'update'])->name('prematriculas.update');
+});
+
 // ===== Rutas de administración =====
 Route::middleware(['auth:web', 'admin'])->prefix('admin')->name('admin.')->group(function () {
 
     // Dashboard
     Route::get('/dashboard', [\App\Http\Controllers\Admin\DashboardController::class, 'index'])->name('dashboard');
 
-    // Exportar Excel (debe ir antes de {prematricula} para no confundirse)
-    Route::get('/prematriculas/exportar/excel', [PrematriculaAdminController::class, 'exportarExcel'])->name('prematriculas.exportar');
-
-    // Prematrículas
-    Route::get('/prematriculas', [PrematriculaAdminController::class, 'index'])->name('prematriculas.index');
-    Route::get('/prematriculas/{prematricula}', [PrematriculaAdminController::class, 'show'])->name('prematriculas.show');
-    Route::get('/prematriculas/{prematricula}/editar', [PrematriculaAdminController::class, 'edit'])->name('prematriculas.edit');
-    Route::put('/prematriculas/{prematricula}', [PrematriculaAdminController::class, 'update'])->name('prematriculas.update');
+    // Prematrículas (eliminar solo admin; ver/editar/exportar también la auxiliar, más abajo)
     Route::delete('/prematriculas/{prematricula}', [PrematriculaAdminController::class, 'destroy'])->name('prematriculas.destroy');
 
     // Configuración — general
@@ -99,6 +106,8 @@ Route::middleware(['auth:web', 'admin'])->prefix('admin')->name('admin.')->group
     // Gestión de usuarios
     Route::get('/docentes', [\App\Http\Controllers\Admin\DocenteController::class, 'index'])->name('docentes.index');
     Route::post('/docentes', [\App\Http\Controllers\Admin\DocenteController::class, 'store'])->name('docentes.store');
+    Route::get('/docentes/{user}/editar', [\App\Http\Controllers\Admin\DocenteController::class, 'edit'])->name('docentes.edit');
+    Route::put('/docentes/{user}', [\App\Http\Controllers\Admin\DocenteController::class, 'update'])->name('docentes.update');
     Route::delete('/docentes/{user}', [\App\Http\Controllers\Admin\DocenteController::class, 'destroy'])->name('docentes.destroy');
     Route::post('/docentes/{user}/becas', [\App\Http\Controllers\Admin\DocenteController::class, 'toggleBecas'])->name('docentes.becas');
 

@@ -59,8 +59,9 @@
                         <div class="md:col-span-2">
                             <label class="block text-sm font-medium text-gray-700 mb-1">Tipo de cuenta *</label>
                             <select name="rol" required class="w-full rounded-md border-gray-300 shadow-sm text-sm focus:border-blue-500 focus:ring-blue-500">
-                                <option value="docente">Docente — Solo puede registrar prematrículas</option>
-                                <option value="admin">Administrador — Acceso completo al sistema</option>
+                                <option value="docente" @selected(old('rol') === 'docente')>Docente — Solo puede registrar prematrículas</option>
+                                <option value="auxiliar" @selected(old('rol') === 'auxiliar')>Auxiliar administrativa — Matricular y gestionar matrículas</option>
+                                <option value="admin" @selected(old('rol') === 'admin')>Administrador — Acceso completo al sistema</option>
                             </select>
                         </div>
                         <div class="md:col-span-2">
@@ -109,6 +110,10 @@
                                         <span class="inline-flex px-2 py-1 rounded-full text-xs font-medium bg-purple-50 text-purple-700 border border-purple-200">
                                             Administrador
                                         </span>
+                                    @elseif ($usuario->rol === 'auxiliar')
+                                        <span class="inline-flex px-2 py-1 rounded-full text-xs font-medium bg-teal-50 text-teal-700 border border-teal-200">
+                                            Auxiliar administrativa
+                                        </span>
                                     @else
                                         <span class="inline-flex px-2 py-1 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200">
                                             Docente
@@ -131,10 +136,15 @@
                                 </td>
                                 <td class="px-4 py-3 text-sm text-gray-400">{{ $usuario->created_at->format('d/m/Y') }}</td>
                                 <td class="px-4 py-3 text-right">
+                                    <div class="flex items-center justify-end gap-3 whitespace-nowrap">
+                                    @if ($usuario->rol === 'superadmin' && !Auth::user()->esSuperAdmin())
+                                        <span class="text-xs text-gray-300">Solo un superadmin puede modificarla</span>
+                                    @else
+                                        <a href="{{ route('admin.docentes.edit', $usuario) }}" class="text-xs text-blue-600 hover:text-blue-800 font-medium">Editar</a>
+                                    @endif
                                     @if ($usuario->id === auth()->id())
                                         <span class="text-xs text-gray-300">Tu cuenta</span>
                                     @elseif ($usuario->rol === 'superadmin' && !Auth::user()->esSuperAdmin())
-                                        <span class="text-xs text-gray-300">Solo un superadmin puede eliminarla</span>
                                     @else
                                         <form method="POST" action="{{ route('admin.docentes.destroy', $usuario) }}"
                                             onsubmit="return confirm('¿Seguro que querés eliminar esta cuenta? Sus matrículas pasarán a tu nombre.')">
@@ -145,6 +155,7 @@
                                             </button>
                                         </form>
                                     @endif
+                                    </div>
                                 </td>
                             </tr>
                         @empty

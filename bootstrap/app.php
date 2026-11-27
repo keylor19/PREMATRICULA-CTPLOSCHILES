@@ -16,6 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'admin' => \App\Http\Middleware\EsAdmin::class,
             'superadmin' => \App\Http\Middleware\EsSuperAdmin::class,
             'becas' => \App\Http\Middleware\PuedeGestionarBecas::class,
+            'matriculas' => \App\Http\Middleware\GestionaMatriculas::class,
         ]);
 
         // Cada módulo manda a su propio login y, si ya se entró, a su inicio.

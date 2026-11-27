@@ -5,7 +5,7 @@
     $rutaSalir = $soloBecas ? route('becas.logout') : route('logout');
     $usuario   = Auth::user();
     $esAdmin   = !$soloBecas && $usuario->esAdmin();
-    $rolTexto  = $soloBecas ? 'Formularios de Beca' : ($usuario->esSuperAdmin() ? 'Superadministrador' : ($usuario->esAdmin() ? 'Administrador' : 'Docente'));
+    $rolTexto  = $soloBecas ? 'Formularios de Beca' : $usuario->tipoCuenta();
 
     // Iniciales para el avatar (máximo dos letras).
     $iniciales = collect(preg_split('/\s+/', trim($usuario->name)))
@@ -22,6 +22,11 @@
             ['Períodos', route('admin.periodos.index'), request()->routeIs('admin.periodos.*')],
             ['Modalidades', route('admin.modalidades.index'), request()->routeIs('admin.modalidades.*')],
             ['Usuarios', route('admin.docentes.index'), request()->routeIs('admin.docentes.*')],
+        ];
+    } elseif (!$soloBecas && $usuario->esAuxiliar()) {
+        $enlaces = [
+            ['Matricular', route('prematricula.index'), request()->routeIs('prematricula.*')],
+            ['Matrículas', route('admin.prematriculas.index'), request()->routeIs('admin.prematriculas.*')],
         ];
     } elseif (!$soloBecas) {
         $enlaces = [

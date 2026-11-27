@@ -45,6 +45,32 @@ class User extends Authenticatable
         return in_array($this->rol, ['admin', 'superadmin'], true);
     }
 
+    /** Auxiliar administrativa: matricula y gestiona matrículas, sin configuración. */
+    public function esAuxiliar(): bool
+    {
+        return $this->rol === 'auxiliar';
+    }
+
+    /**
+     * Puede matricular en cualquier modalidad y ver, editar y exportar
+     * todas las matrículas (admin, superadmin y auxiliar administrativa).
+     */
+    public function gestionaMatriculas(): bool
+    {
+        return $this->esAdmin() || $this->esAuxiliar();
+    }
+
+    /** Nombre del tipo de cuenta para mostrar. */
+    public function tipoCuenta(): string
+    {
+        return match ($this->rol) {
+            'superadmin' => 'Superadministrador',
+            'admin'      => 'Administrador',
+            'auxiliar'   => 'Auxiliar administrativa',
+            default      => 'Docente',
+        };
+    }
+
     /**
      * El superadmin tiene, además de todo lo de admin, acceso a acciones
      * irreversibles (por ahora, borrar un período de matrícula). Se asigna

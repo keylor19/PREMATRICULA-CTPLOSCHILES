@@ -13,6 +13,9 @@ use Illuminate\Support\Facades\Auth;
 
 class DocenteController extends Controller
 {
+    /** Tipos de cuenta que se pueden dar desde el formulario (superadmin no). */
+    private const ROLES_ASIGNABLES = ['docente', 'auxiliar', 'admin'];
+
     public function index()
     {
         $usuarios = User::orderBy('rol')->orderBy('name')->get();
@@ -25,7 +28,7 @@ class DocenteController extends Controller
             'name'     => 'required|string|max:100',
             'email'    => 'required|email|unique:users,email',
             'password' => 'required|string|min:8|confirmed',
-            'rol'      => 'required|in:docente,admin',
+            'rol'      => 'required|in:' . implode(',', self::ROLES_ASIGNABLES),
             'acceso_becas' => 'nullable|boolean',
         ]);
 
@@ -40,9 +43,66 @@ class DocenteController extends Controller
         $user->acceso_becas = $request->boolean('acceso_becas');
         $user->save();
 
-        $tipoLabel = $validado['rol'] === 'admin' ? 'Administrador' : 'Docente';
+        return back()->with('success', "Cuenta de {$user->tipoCuenta()} creada correctamente.");
+    }
 
-        return back()->with('success', "Cuenta de {$tipoLabel} creada correctamente.");
+    public function edit(User $user)
+    {
+        if ($respuesta = $this->bloquearSuperAdminAjeno($user)) {
+            return $respuesta;
+        }
+
+        return view('admin.docentes.edit', ['usuario' => $user]);
+    }
+
+    /**
+     * Cambia nombre, correo, tipo de cuenta, acceso a becas y, si se
+     * escribe, la contraseña. El rol superadmin no se da ni se quita
+     * desde aquí (ver php artisan app:hacer-super-admin), y nadie puede
+     * cambiar su propio tipo de cuenta para no quedarse sin acceso.
+     */
+    public function update(Request $request, User $user)
+    {
+        if ($respuesta = $this->bloquearSuperAdminAjeno($user)) {
+            return $respuesta;
+        }
+
+        $puedeCambiarRol = !$user->esSuperAdmin() && $user->id !== Auth::id();
+
+        $validado = $request->validate([
+            'name'     => 'required|string|max:100',
+            'email'    => 'required|email|unique:users,email,' . $user->id,
+            'password' => 'nullable|string|min:8|confirmed',
+            'rol'      => $puedeCambiarRol ? 'required|in:' . implode(',', self::ROLES_ASIGNABLES) : 'nullable',
+            'acceso_becas' => 'nullable|boolean',
+        ]);
+
+        $user->name  = $validado['name'];
+        $user->email = $validado['email'];
+        if (!empty($validado['password'])) {
+            $user->password = Hash::make($validado['password']);
+        }
+        if ($puedeCambiarRol) {
+            $user->rol = $validado['rol'];
+        }
+        if (!$user->esAdmin()) {
+            $user->acceso_becas = $request->boolean('acceso_becas');
+        }
+        $user->save();
+
+        return redirect()->route('admin.docentes.index')
+            ->with('success', "Cuenta de {$user->name} actualizada ({$user->tipoCuenta()}).");
+    }
+
+    /** Solo un superadmin puede modificar la cuenta de un superadmin. */
+    private function bloquearSuperAdminAjeno(User $user)
+    {
+        if ($user->esSuperAdmin() && !Auth::user()->esSuperAdmin()) {
+            return redirect()->route('admin.docentes.index')
+                ->with('error', 'Solo un superadmin puede modificar una cuenta de superadmin.');
+        }
+
+        return null;
     }
 
     /**

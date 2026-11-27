@@ -9,6 +9,7 @@
                     class="text-sm bg-blue-700 hover:bg-blue-800 text-white px-4 py-2 rounded-md font-medium">
                     ✏️ Editar
                 </a>
+                @if (Auth::user()->esAdmin())
                 <form method="POST" action="{{ route('admin.prematriculas.destroy', $prematricula) }}"
                     onsubmit="return confirm('¿Seguro que querés eliminar esta matrícula? Se borrarán todos los datos y se liberará el cupo.')">
                     @csrf
@@ -17,6 +18,7 @@
                         🗑️ Eliminar
                     </button>
                 </form>
+                @endif
                 <a href="{{ route('admin.prematriculas.index') }}" class="text-sm text-blue-600 hover:text-blue-800">
                     ← Volver
                 </a>

@@ -62,7 +62,7 @@ class PrematriculaController extends Controller
     /** @var \App\Models\User $usuario */
     $usuario = Auth::user();
 
-    if ($usuario->esAdmin()) {
+    if ($usuario->gestionaMatriculas()) {
         $modalidades = \App\Models\Modalidad::where('activa', true)->get();
     } else {
         $modalidades = $usuario->modalidades()->where('activa', true)->get();
@@ -352,7 +352,7 @@ private function validarSeleccion(array &$validado): void
     $usuario = Auth::user();
 
     $modalidad = \App\Models\Modalidad::where('activa', true)->find($validado['modalidad_id']);
-    if (!$modalidad || (!$usuario->esAdmin() && !$usuario->modalidades()->whereKey($modalidad->id)->exists())) {
+    if (!$modalidad || (!$usuario->gestionaMatriculas() && !$usuario->modalidades()->whereKey($modalidad->id)->exists())) {
         throw ValidationException::withMessages(['modalidad_id' => 'No tenés acceso a esa modalidad.']);
     }
 
@@ -880,7 +880,7 @@ public function ratificarForm(Estudiante $estudiante)
 
     /** @var \App\Models\User $usuario */
     $usuario = Auth::user();
-    if (!$usuario->esAdmin() && !$usuario->modalidades->contains($modalidad->id)) {
+    if (!$usuario->gestionaMatriculas() && !$usuario->modalidades->contains($modalidad->id)) {
         return view('prematricula.cerrado', [
             'mensaje' => 'No tenés acceso a la modalidad "' . $modalidad->nombre . '". Contactá al administrador.',
         ]);

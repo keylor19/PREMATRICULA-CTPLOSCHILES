@@ -64,6 +64,16 @@ class UserFactory extends Factory
     }
 
     /**
+     * Indicate that the user is an auxiliar administrativa.
+     */
+    public function auxiliar(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'rol' => 'auxiliar',
+        ]);
+    }
+
+    /**
      * Indicate that the user is the superadmin (único rol que puede borrar períodos).
      */
     public function superAdmin(): static
