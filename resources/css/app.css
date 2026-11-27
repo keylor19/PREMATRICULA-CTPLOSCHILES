@@ -87,3 +87,12 @@ nav[role='navigation'] span[aria-current='page'] > span {
 [x-cloak] {
     display: none !important;
 }
+
+/* Sin fondo amarillo cuando el navegador autocompleta un campo: queda en blanco como los demás. */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus {
+    -webkit-box-shadow: 0 0 0 1000px #fff inset !important;
+    -webkit-text-fill-color: #111827 !important;
+    transition: background-color 9999s ease-in-out 0s;
+}

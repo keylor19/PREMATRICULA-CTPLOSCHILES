@@ -42,7 +42,7 @@
                         </div>
                         <div>
                             <label class="block text-sm font-medium text-gray-700 mb-1">Correo electrónico *</label>
-                            <input type="email" name="email" value="{{ old('email', $usuario->email) }}" required
+                            <input type="email" name="email" value="{{ old('email', $usuario->email) }}" required autocomplete="off"
                                 class="w-full rounded-md border-gray-300 shadow-sm text-sm focus:border-blue-500 focus:ring-blue-500">
                         </div>
                         <div>

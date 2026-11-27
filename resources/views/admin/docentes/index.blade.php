@@ -33,7 +33,7 @@
             {{-- Crear cuenta --}}
             <div class="bg-white shadow-sm rounded-lg p-6 border border-gray-200">
                 <h3 class="text-base font-semibold text-gray-900 mb-4">Crear cuenta de usuario</h3>
-                <form method="POST" action="{{ route('admin.docentes.store') }}">
+                <form method="POST" action="{{ route('admin.docentes.store') }}" autocomplete="off">
                     @csrf
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                         <div>
@@ -43,17 +43,17 @@
                         </div>
                         <div>
                             <label class="block text-sm font-medium text-gray-700 mb-1">Correo electrónico *</label>
-                            <input type="email" name="email" value="{{ old('email') }}" required
+                            <input type="email" name="email" value="{{ old('email') }}" required autocomplete="off"
                                 class="w-full rounded-md border-gray-300 shadow-sm text-sm focus:border-blue-500 focus:ring-blue-500">
                         </div>
                         <div>
                             <label class="block text-sm font-medium text-gray-700 mb-1">Contraseña *</label>
-                            <input type="password" name="password" required minlength="8"
+                            <input type="password" name="password" required minlength="8" autocomplete="new-password"
                                 class="w-full rounded-md border-gray-300 shadow-sm text-sm focus:border-blue-500 focus:ring-blue-500">
                         </div>
                         <div>
                             <label class="block text-sm font-medium text-gray-700 mb-1">Confirmar contraseña *</label>
-                            <input type="password" name="password_confirmation" required
+                            <input type="password" name="password_confirmation" required autocomplete="new-password"
                                 class="w-full rounded-md border-gray-300 shadow-sm text-sm focus:border-blue-500 focus:ring-blue-500">
                         </div>
                         <div class="md:col-span-2">
