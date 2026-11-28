@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Modalidad;
 use App\Models\Prematricula;
 use App\Models\Tutor;
 use App\Models\User;
@@ -16,10 +17,25 @@ class DocenteController extends Controller
     /** Tipos de cuenta que se pueden dar desde el formulario (superadmin no). */
     private const ROLES_ASIGNABLES = ['docente', 'auxiliar', 'admin'];
 
+    /**
+     * El docente solo puede matricular en las modalidades que tenga
+     * asignadas: sin ninguna, no puede registrar matrículas.
+     */
+    private const REGLAS_MODALIDADES = [
+        'modalidades'   => 'required_if:rol,docente|array',
+        'modalidades.*' => 'integer|exists:modalidades,id',
+    ];
+
+    private const MENSAJES_MODALIDADES = [
+        'modalidades.required_if' => 'Marque al menos una modalidad: sin modalidad el docente no puede matricular.',
+        'modalidades.required'    => 'Marque al menos una modalidad: sin modalidad el docente no puede matricular.',
+    ];
+
     public function index()
     {
-        $usuarios = User::orderBy('rol')->orderBy('name')->get();
-        return view('admin.docentes.index', compact('usuarios'));
+        $usuarios = User::with('modalidades')->orderBy('rol')->orderBy('name')->get();
+        $modalidades = Modalidad::orderBy('id')->get();
+        return view('admin.docentes.index', compact('usuarios', 'modalidades'));
     }
 
     public function store(Request $request)
@@ -30,7 +46,8 @@ class DocenteController extends Controller
             'password' => 'required|string|min:8|confirmed',
             'rol'      => 'required|in:' . implode(',', self::ROLES_ASIGNABLES),
             'acceso_becas' => 'nullable|boolean',
-        ]);
+            ...self::REGLAS_MODALIDADES,
+        ], self::MENSAJES_MODALIDADES);
 
         // Se guarda una sola vez para que la cuenta no quede creada a medias
         // (sin rol o sin permiso) si algo falla.
@@ -41,7 +58,10 @@ class DocenteController extends Controller
         ]);
         $user->rol = $validado['rol'];
         $user->acceso_becas = $request->boolean('acceso_becas');
-        $user->save();
+        DB::transaction(function () use ($user, $validado) {
+            $user->save();
+            $user->modalidades()->sync($validado['modalidades'] ?? []);
+        });
 
         return back()->with('success', "Cuenta de {$user->tipoCuenta()} creada correctamente.");
     }
@@ -52,7 +72,10 @@ class DocenteController extends Controller
             return $respuesta;
         }
 
-        return view('admin.docentes.edit', ['usuario' => $user]);
+        return view('admin.docentes.edit', [
+            'usuario' => $user->load('modalidades'),
+            'modalidades' => Modalidad::orderBy('id')->get(),
+        ]);
     }
 
     /**
@@ -75,7 +98,9 @@ class DocenteController extends Controller
             'password' => 'nullable|string|min:8|confirmed',
             'rol'      => $puedeCambiarRol ? 'required|in:' . implode(',', self::ROLES_ASIGNABLES) : 'nullable',
             'acceso_becas' => 'nullable|boolean',
-        ]);
+            'modalidades'   => ($puedeCambiarRol ? 'required_if:rol,docente' : ($user->rol === 'docente' ? 'required' : 'nullable')) . '|array',
+            'modalidades.*' => 'integer|exists:modalidades,id',
+        ], self::MENSAJES_MODALIDADES);
 
         $user->name  = $validado['name'];
         $user->email = $validado['email'];
@@ -88,7 +113,10 @@ class DocenteController extends Controller
         if (!$user->esAdmin()) {
             $user->acceso_becas = $request->boolean('acceso_becas');
         }
-        $user->save();
+        DB::transaction(function () use ($user, $validado) {
+            $user->save();
+            $user->modalidades()->sync($validado['modalidades'] ?? []);
+        });
 
         return redirect()->route('admin.docentes.index')
             ->with('success', "Cuenta de {$user->name} actualizada ({$user->tipoCuenta()}).");

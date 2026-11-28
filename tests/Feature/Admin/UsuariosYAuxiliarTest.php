@@ -130,4 +130,46 @@ class UsuariosYAuxiliarTest extends TestCase
             'name' => 'A', 'email' => 'ocupado@example.test', 'rol' => 'docente',
         ])->assertSessionHasErrors('email');
     }
+
+    public function test_crear_docente_exige_modalidad_y_luego_puede_matricular(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $diurna = Modalidad::create(['nombre' => 'Diurna', 'activa' => true]);
+        \App\Models\Periodo::create([
+            'anio' => now()->year, 'nombre' => 'Matrícula', 'activo' => true,
+            'fecha_inicio' => now()->subDay()->toDateString(), 'fecha_fin' => now()->addMonth()->toDateString(),
+        ]);
+        $datos = [
+            'name' => 'Profe Nuevo', 'email' => 'profe@example.test',
+            'password' => 'secreta123', 'password_confirmation' => 'secreta123', 'rol' => 'docente',
+        ];
+
+        $this->actingAs($admin)->post(route('admin.docentes.store'), $datos)->assertSessionHasErrors('modalidades');
+        $this->assertDatabaseMissing('users', ['email' => 'profe@example.test']);
+
+        $this->actingAs($admin)->post(route('admin.docentes.store'), $datos + ['modalidades' => [$diurna->id]])
+            ->assertSessionHasNoErrors();
+        $profe = User::where('email', 'profe@example.test')->first();
+        $this->assertSame([$diurna->id], $profe->modalidades->pluck('id')->all());
+
+        $this->actingAs($profe)->get(route('prematricula.create'))->assertOk()
+            ->assertDontSee('No tenés ninguna modalidad asignada');
+    }
+
+    public function test_editar_docente_asigna_modalidades(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $diurna = Modalidad::create(['nombre' => 'Diurna', 'activa' => true]);
+        $nocturna = Modalidad::create(['nombre' => 'Nocturna', 'activa' => true]);
+        $docente = User::factory()->docente()->create();
+
+        $this->actingAs($admin)->get(route('admin.docentes.index'))->assertSee('Sin modalidad');
+
+        $this->actingAs($admin)->put(route('admin.docentes.update', $docente), [
+            'name' => $docente->name, 'email' => $docente->email, 'rol' => 'docente',
+            'modalidades' => [$diurna->id, $nocturna->id],
+        ])->assertSessionHasNoErrors();
+
+        $this->assertEqualsCanonicalizing([$diurna->id, $nocturna->id], $docente->modalidades()->pluck('modalidades.id')->all());
+    }
 }

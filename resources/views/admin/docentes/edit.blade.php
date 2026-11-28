@@ -12,6 +12,7 @@
         $esPropia = $usuario->id === auth()->id();
         $rolFijo  = $usuario->esSuperAdmin() || $esPropia;
         $rolActual = old('rol', $usuario->rol);
+        $seleccionadas = $usuario->modalidades->pluck('id')->all();
     @endphp
 
     <div class="py-8">
@@ -71,6 +72,20 @@
                                     <option value="admin" @selected($rolActual === 'admin')>Administrador — Acceso completo al sistema</option>
                                 </select>
                             @endif
+                        </div>
+                        <div class="md:col-span-2" id="bloque-modalidades">
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Modalidades en las que puede matricular <span class="text-gray-400 font-normal">(obligatorio para docentes)</span></label>
+                            <div class="flex flex-wrap gap-4">
+                                @foreach ($modalidades as $modalidad)
+                                    <label class="flex items-center gap-2 text-sm text-gray-700">
+                                        <input type="checkbox" name="modalidades[]" value="{{ $modalidad->id }}"
+                                            @checked(in_array($modalidad->id, array_map('intval', (array) old('modalidades', $seleccionadas ?? []))))
+                                            class="rounded border-gray-300 text-blue-600 shadow-sm focus:ring-blue-500">
+                                        {{ $modalidad->nombre }}
+                                    </label>
+                                @endforeach
+                            </div>
+                            <p class="text-xs text-gray-400 mt-1">Administradores y auxiliares administrativas matriculan en todas sin necesidad de marcarlas.</p>
                         </div>
                         @unless ($usuario->esAdmin())
                             <div class="md:col-span-2">

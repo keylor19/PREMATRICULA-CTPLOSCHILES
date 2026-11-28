@@ -112,6 +112,7 @@ class FlujoCompletoTest extends TestCase
         $this->sinErrores($this->actingAs($admin)->post('/admin/docentes', [
             'name' => 'Profe Prueba', 'email' => 'profe@example.test',
             'password' => 'ClaveSegura123', 'password_confirmation' => 'ClaveSegura123', 'rol' => 'docente',
+            'modalidades' => [$diurna->id],
         ]));
         $docente = User::where('email', 'profe@example.test')->firstOrFail();
         $this->sinErrores($this->actingAs($admin)->post(route('admin.modalidades.asignar'), [

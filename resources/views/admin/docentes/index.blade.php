@@ -64,6 +64,20 @@
                                 <option value="admin" @selected(old('rol') === 'admin')>Administrador — Acceso completo al sistema</option>
                             </select>
                         </div>
+                        <div class="md:col-span-2" id="bloque-modalidades">
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Modalidades en las que puede matricular <span class="text-gray-400 font-normal">(obligatorio para docentes)</span></label>
+                            <div class="flex flex-wrap gap-4">
+                                @foreach ($modalidades as $modalidad)
+                                    <label class="flex items-center gap-2 text-sm text-gray-700">
+                                        <input type="checkbox" name="modalidades[]" value="{{ $modalidad->id }}"
+                                            @checked(in_array($modalidad->id, array_map('intval', (array) old('modalidades', $seleccionadas ?? []))))
+                                            class="rounded border-gray-300 text-blue-600 shadow-sm focus:ring-blue-500">
+                                        {{ $modalidad->nombre }}
+                                    </label>
+                                @endforeach
+                            </div>
+                            <p class="text-xs text-gray-400 mt-1">Administradores y auxiliares administrativas matriculan en todas sin necesidad de marcarlas.</p>
+                        </div>
                         <div class="md:col-span-2">
                             <label class="flex items-center gap-2 text-sm text-gray-700">
                                 <input type="checkbox" name="acceso_becas" value="1" @checked(old('acceso_becas'))
@@ -99,7 +113,16 @@
                     <tbody class="divide-y divide-gray-100">
                         @forelse ($usuarios as $usuario)
                             <tr class="hover:bg-gray-50">
-                                <td class="px-4 py-3 text-sm text-gray-900">{{ $usuario->name }}</td>
+                                <td class="px-4 py-3 text-sm text-gray-900">
+                                    {{ $usuario->name }}
+                                    @if ($usuario->rol === 'docente')
+                                        @if ($usuario->modalidades->isEmpty())
+                                            <div class="text-xs font-medium text-red-600 mt-0.5">⚠ Sin modalidad: no puede matricular</div>
+                                        @else
+                                            <div class="text-xs text-gray-400 mt-0.5">{{ $usuario->modalidades->pluck('nombre')->implode(', ') }}</div>
+                                        @endif
+                                    @endif
+                                </td>
                                 <td class="px-4 py-3 text-sm text-gray-600">{{ $usuario->email }}</td>
                                 <td class="px-4 py-3 text-sm">
                                     @if ($usuario->rol === 'superadmin')
