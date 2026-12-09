@@ -5,6 +5,10 @@
                 Matrícula {{ $prematricula->codigo }}
             </h2>
             <div class="flex items-center gap-3">
+                <a href="{{ route('prematricula.pdf', $prematricula) }}"
+                    class="text-sm bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-md font-medium">
+                    📄 Descargar PDF
+                </a>
                 <a href="{{ route('admin.prematriculas.edit', $prematricula) }}"
                     class="text-sm bg-blue-700 hover:bg-blue-800 text-white px-4 py-2 rounded-md font-medium">
                     ✏️ Editar
@@ -119,6 +123,7 @@
                         <div><dt class="text-gray-400">Teléfono</dt><dd class="text-gray-900 font-medium">{{ $prematricula->estudiante->telefono ?? '—' }}</dd></div>
                         <div><dt class="text-gray-400">Correo personal</dt><dd class="text-gray-900 font-medium">{{ $prematricula->estudiante->email_personal ?? '—' }}</dd></div>
                         <div><dt class="text-gray-400">Correo institucional (MEP)</dt><dd class="text-gray-900 font-medium">{{ $prematricula->estudiante->email_mep ?? '—' }}</dd></div>
+                        <div><dt class="text-gray-400">Cantidad de hijos</dt><dd class="text-gray-900 font-medium">{{ $prematricula->estudiante->cantidad_hijos ?? '—' }}</dd></div>
                     </dl>
                 </div>
             @endif

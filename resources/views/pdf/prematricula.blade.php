@@ -68,11 +68,37 @@
 
         .pie { text-align: center; font-size: 8px; color: #333; margin-top: 10px; padding-top: 6px; border-top: 1px solid #666; font-style: italic; }
 
+        /* Niveles de compactación: BoletaPdfBuilder prueba 0, 1, 2... hasta
+           que la hoja quepa en una sola página carta. */
+        body.compacta-1 { font-size: 7.5px; }
+        body.compacta-1 .header-img { margin-bottom: 5px; padding-bottom: 4px; }
+        body.compacta-1 .seccion-titulo { margin-top: 4px; padding: 2px 0; font-size: 9px; }
+        body.compacta-1 table.datos td, body.compacta-1 table.datos th { padding: 1px 3px; font-size: 7.5px; }
+        body.compacta-1 table.datos th { font-size: 7px; }
+        body.compacta-1 .firma-table { margin-top: 6px; }
+        body.compacta-1 .firma-table td { height: 28px; padding: 3px 6px; }
+        body.compacta-1 .pie { margin-top: 5px; padding-top: 3px; font-size: 7px; }
+
+        body.compacta-2 { font-size: 6.8px; }
+        body.compacta-2 .header-img img { max-width: 520px; }
+        body.compacta-2 .titulo-principal { margin-bottom: 3px; }
+        body.compacta-2 .info-general, body.compacta-2 .nivel-info { margin-bottom: 2px; }
+        body.compacta-2 .info-general td, body.compacta-2 .nivel-info td { font-size: 8px; padding: 0 3px; }
+        body.compacta-2 table.datos td, body.compacta-2 table.datos th { font-size: 6.8px; padding: 1px 2px; }
+        body.compacta-2 table.datos th { font-size: 6.5px; }
+        body.compacta-2 table.datos td.vacia { height: 12px; }
+        body.compacta-2 .firma-table td { height: 24px; }
+
+        body.compacta-3 { font-size: 6px; }
+        body.compacta-3 .header-img img { max-width: 420px; }
+        body.compacta-3 table.datos td, body.compacta-3 table.datos th { font-size: 6px; padding: 0 2px; }
+        body.compacta-3 .firma-table td { height: 20px; padding: 2px 4px; font-size: 7px; }
+
         .check-ok { color: #000; font-weight: bold; }
         .check-no { color: #000; }
     </style>
 </head>
-<body>
+<body class="compacta-{{ $compacta ?? 0 }}">
 
     <div class="contenido">
 
@@ -316,14 +342,16 @@
         <div class="seccion-titulo">2. Datos de contacto del estudiante (mayor de edad)</div>
         <table class="datos">
             <tr>
-                <th width="25%">Cédula</th>
-                <th width="25%">Teléfono</th>
-                <th width="25%">Correo personal</th>
-                <th width="25%">Correo institucional (MEP)</th>
+                <th width="18%">Cédula</th>
+                <th width="18%">Teléfono</th>
+                <th width="12%">Cantidad de hijos</th>
+                <th width="26%">Correo personal</th>
+                <th width="26%">Correo institucional (MEP)</th>
             </tr>
             <tr>
                 <td class="val">{{ $prematricula->estudiante->cedula }}</td>
                 <td class="val">{{ $prematricula->estudiante->telefono ?? '---' }}</td>
+                <td class="val">{{ $prematricula->estudiante->cantidad_hijos ?? '---' }}</td>
                 <td class="val" style="font-size:7px;">{{ $prematricula->estudiante->email_personal ?? '---' }}</td>
                 <td class="val" style="font-size:7px;">{{ $prematricula->estudiante->email_mep ?? '---' }}</td>
             </tr>

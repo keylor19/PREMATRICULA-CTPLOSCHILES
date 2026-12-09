@@ -283,6 +283,7 @@ private function reglasPrematricula(bool $esNocturnaMayor, ?int $ignorarEstudian
         // Se pide correo personal (obligatorio) y teléfono (obligatorio). Encargados NO obligatorios.
         $reglas['est_email_personal'] = 'required|email';
         $reglas['est_telefono']       = 'required|string|max:50';
+        $reglas['est_cantidad_hijos'] = 'required|integer|min:0|max:30';
 
         $reglas['tut_nombre']    = 'nullable|string|max:150';
         $reglas['tut_relacion']  = 'nullable|string';
@@ -300,6 +301,7 @@ private function reglasPrematricula(bool $esNocturnaMayor, ?int $ignorarEstudian
         // Caso normal: encargado 1 obligatorio
         $reglas['est_email_personal'] = 'nullable|email';
         $reglas['est_telefono']       = 'nullable|string|max:50';
+        $reglas['est_cantidad_hijos'] = 'nullable|integer|min:0|max:30';
 
         $reglas['tut_nombre']    = 'required|string|max:150';
         $reglas['tut_relacion']  = 'required|string';
@@ -448,6 +450,7 @@ private function validarSeleccion(array &$validado): void
     // Todo lo que sigue (verificación de cupo + creación de los registros relacionados)
     // se ejecuta en una transacción con bloqueo de fila sobre el taller/carrera elegido,
     // para evitar que dos solicitudes simultáneas reserven el mismo último cupo (TOCTOU).
+    try {
     [$estudiante, $tutor, $prematricula] = DB::transaction(function () use (
         $validado, $esNocturnaMayor, $esNocturnaReq, $periodo, $modalidadSeleccionada,
         $emailMep, $request
@@ -499,6 +502,7 @@ private function validarSeleccion(array &$validado): void
         'email_mep'             => $emailMep,
         'email_personal'        => $validado['est_email_personal'] ?? null,
         'telefono'              => $validado['est_telefono'] ?? null,
+        'cantidad_hijos'              => $esNocturnaMayor ? (int) ($validado['est_cantidad_hijos'] ?? 0) : null,
         'direccion' => implode(', ', array_filter([
             $validado['est_provincia'],
             $validado['est_canton'],
@@ -687,6 +691,13 @@ private function validarSeleccion(array &$validado): void
 
     return [$estudiante, $tutor, $prematricula];
     });
+    } catch (\Illuminate\Database\UniqueConstraintViolationException $e) {
+        // Doble envío del formulario (dos clics o reenvío mientras cargaba):
+        // la primera ya guardó al estudiante.
+        throw ValidationException::withMessages([
+            'est_cedula' => 'Ya existe un estudiante registrado con esta cédula. Revise en Matrículas: es probable que la matrícula ya se haya guardado.',
+        ]);
+    }
 
     $esPlanNacional = $modalidadSeleccionada && $modalidadSeleccionada->nombre === 'Plan Nacional';
 
@@ -762,7 +773,8 @@ private function validarSeleccion(array &$validado): void
 
 public function descargarPdf(Prematricula $prematricula)
 {
-    if ($prematricula->user_id !== Auth::id()) {
+    // El docente descarga las suyas; administración y auxiliares, cualquiera.
+    if ($prematricula->user_id !== Auth::id() && !Auth::user()->gestionaMatriculas()) {
         abort(403, 'No tenés permiso para descargar este documento.');
     }
 
@@ -915,6 +927,7 @@ public function ratificarForm(Estudiante $estudiante)
         'est_email_mep'        => $estudiante->email_mep,
         'est_email_personal'   => $estudiante->email_personal,
         'est_telefono'         => $estudiante->telefono,
+        'est_cantidad_hijos'         => $estudiante->cantidad_hijos,
         'est_provincia'        => $provincia,
         'est_canton'           => $canton,
         'est_distrito'         => $distrito,
@@ -1048,6 +1061,7 @@ public function ratificarStore(Request $request, Estudiante $estudiante)
             'email_mep'             => $emailMep,
             'email_personal'        => $validado['est_email_personal'] ?? null,
             'telefono'              => $validado['est_telefono'] ?? null,
+            'cantidad_hijos'              => $esNocturnaMayor ? (int) ($validado['est_cantidad_hijos'] ?? 0) : null,
             'direccion' => implode(', ', array_filter([
                 $validado['est_provincia'],
                 $validado['est_canton'],

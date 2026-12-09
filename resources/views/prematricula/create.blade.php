@@ -108,6 +108,12 @@
                                         <input type="tel" name="est_telefono" value="{{ old('est_telefono') }}"
                                             class="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
                                     </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">¿Cuántos hijos tiene? *</label>
+                                        <input type="number" name="est_cantidad_hijos" min="0" max="30" step="1" value="{{ old('est_cantidad_hijos') }}"
+                                            placeholder="0 si no tiene"
+                                            class="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -758,8 +764,8 @@
                 </div>
 
                 <div class="flex justify-end">
-                    <button type="submit"
-                        class="bg-blue-700 hover:bg-blue-800 text-white font-medium px-6 py-2.5 rounded-md text-sm">
+                    <button type="submit" id="boton-enviar-matricula"
+                        class="bg-blue-700 hover:bg-blue-800 disabled:opacity-60 disabled:cursor-wait text-white font-medium px-6 py-2.5 rounded-md text-sm">
                         Enviar matrícula
                     </button>
                 </div>
@@ -1232,6 +1238,8 @@
         const telEstudiante = document.querySelector('[name="est_telefono"]');
         if (emailPersonal) emailPersonal.required = ocultar;
         if (telEstudiante) telEstudiante.required = ocultar;
+        const cantidadHijos = document.querySelector('[name="est_cantidad_hijos"]');
+        if (cantidadHijos) cantidadHijos.required = ocultar;
     }
 
     function mostrarEncargado(numero) {
@@ -1299,6 +1307,13 @@
             const tutPob  = document.querySelector('[name="tut_poblado"]').value;
             document.getElementById('tut_direccion_completa').value =
                 [tutProv, tutCant, tutDist, tutPob].filter(Boolean).join(', ');
+
+            // Evita el doble envío mientras el servidor guarda.
+            const boton = document.getElementById('boton-enviar-matricula');
+            if (boton) {
+                boton.disabled = true;
+                boton.textContent = 'Enviando…';
+            }
         });
     });
     </script>

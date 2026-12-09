@@ -110,6 +110,12 @@
                                 <input type="tel" name="est_telefono" value="{{ old('est_telefono', $prematricula->estudiante->telefono) }}" required
                                     class="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
                             </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">¿Cuántos hijos tiene? *</label>
+                                <input type="number" name="est_cantidad_hijos" min="0" max="30" step="1" required
+                                    value="{{ old('est_cantidad_hijos', $prematricula->estudiante->cantidad_hijos) }}"
+                                    class="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                            </div>
                         @endif
 
                         <div class="md:col-span-2">

@@ -82,8 +82,7 @@ class SolicitudBecaTest extends TestCase
             'dir_provincia' => 'Alajuela', 'dir_canton' => 'Los Chiles', 'dir_distrito' => 'Caño Negro', 'dir_poblado' => 'Barrio Centro',
             'distancia_km' => '12.5', 'transporte_publico' => 'no', 'otro_centro_cercano' => 'no',
             'tiene_especialidad' => 'si', 'especialidad' => 'Contabilidad',
-            'medio_transporte' => 'autobus_publico', 'costo_diario' => '1200',
-            'ruta' => 'NUEVA',
+            'medios_transporte' => ['autobus_publico'], 'costo_diario' => '1200',
         ], $extra);
     }
 
@@ -219,23 +218,32 @@ class SolicitudBecaTest extends TestCase
         $this->assertEquals(15, SolicitudBeca::first()->dato('distancia_km'));
     }
 
-    public function test_no_guarda_costo_para_medios_que_el_te01_no_permite(): void
+    public function test_te01_permite_marcar_varios_medios_con_un_costo_diario(): void
     {
         $e = $this->prepararEscenario();
 
         $this->actingAs($e['encargadoBecas'], 'becas')->post(
             route('becas.guardar', ['transporte', $e['estudiante']]),
-            $this->datosTransporte(['medio_transporte' => 'autobus_contratado', 'costo_diario' => '1500'])
-        );
+            $this->datosTransporte([
+                'medios_transporte' => ['autobus_publico', 'cabotaje_menor', 'vehiculo_4x4'],
+                'costo_diario' => '4500',
+            ])
+        )->assertSessionHasNoErrors();
 
-        $this->assertNull(SolicitudBeca::first()->dato('costo_diario'));
+        $solicitud = SolicitudBeca::first();
+        $this->assertSame(['autobus_publico', 'cabotaje_menor', 'vehiculo_4x4'], SolicitudBeca::mediosMarcados($solicitud->datos));
+        // El costo se guarda aunque sea lancha o 4x4.
+        $this->assertSame('4500', SolicitudBeca::costoDiario($solicitud->datos));
 
-        // Tampoco para los acuáticos ("No indicar si es acuático ni 4x4").
-        $this->actingAs($e['encargadoBecas'], 'becas')->post(
-            route('becas.guardar', ['transporte', $e['estudiante']]),
-            $this->datosTransporte(['medio_transporte' => 'cabotaje_menor', 'costo_diario' => '1500'])
-        );
-        $this->assertNull(SolicitudBeca::first()->dato('costo_diario'));
+        $this->actingAs($e['encargadoBecas'], 'becas')
+            ->get(route('becas.pdf', $solicitud))->assertOk();
+    }
+
+    public function test_lee_solicitudes_viejas_con_un_solo_medio(): void
+    {
+        $viejo = ['medio_transporte' => 'taxi', 'costo_diario' => '800'];
+        $this->assertSame(['taxi'], SolicitudBeca::mediosMarcados($viejo));
+        $this->assertSame('800', SolicitudBeca::costoDiario($viejo));
     }
 
     public function test_te01_pide_todo_lo_que_trae_el_formulario(): void
@@ -252,13 +260,17 @@ class SolicitudBecaTest extends TestCase
             ->assertSessionHasErrors('especialidad');
 
         // El "acuático" del formulario viejo ya no es una opción.
-        $this->actingAs($e['encargadoBecas'], 'becas')->post($url, $this->datosTransporte(['medio_transporte' => 'acuatico']))
-            ->assertSessionHasErrors('medio_transporte');
+        $this->actingAs($e['encargadoBecas'], 'becas')->post($url, $this->datosTransporte(['medios_transporte' => ['acuatico']]))
+            ->assertSessionHasErrors('medios_transporte.0');
+
+        // Hay que marcar al menos un medio.
+        $this->actingAs($e['encargadoBecas'], 'becas')->post($url, $this->datosTransporte(['medios_transporte' => []]))
+            ->assertSessionHasErrors('medios_transporte');
 
         $this->assertSame(0, SolicitudBeca::count());
     }
 
-    public function test_te01_guarda_lo_del_centro_educativo_y_el_no_de_especialidad(): void
+    public function test_te01_no_guarda_lo_del_centro_educativo_y_guarda_el_no_de_especialidad(): void
     {
         $e = $this->prepararEscenario();
 
@@ -270,12 +282,16 @@ class SolicitudBecaTest extends TestCase
 
         $solicitud = SolicitudBeca::first();
         $this->assertNull($solicitud->dato('especialidad'));
-        $this->assertSame('cumple', $solicitud->dato('revision_resultado'));
-        $this->assertSame('Ana Vargas', $solicitud->dato('recibido_nombre'));
-        $this->assertSame('Todo en orden', $solicitud->dato('observaciones'));
+        // "Para uso del centro educativo" se llena a mano en el impreso.
+        $this->assertNull($solicitud->dato('revision_resultado'));
+        $this->assertNull($solicitud->dato('revision_fecha'));
+        // "Recibido" se llena solo: quien la registró y el día en que se hizo.
+        $this->assertSame($e['encargadoBecas']->name, $solicitud->dato('recibido_nombre'));
+        $this->assertSame(today()->toDateString(), $solicitud->dato('recibido_fecha'));
+        $this->assertNull($solicitud->dato('observaciones'));
     }
 
-    public function test_te01_precarga_telefono_correo_direccion_y_quien_recibe(): void
+    public function test_te01_precarga_telefono_correo_y_direccion(): void
     {
         $e = $this->prepararEscenario();
 
@@ -286,7 +302,8 @@ class SolicitudBecaTest extends TestCase
             ->assertSee('name="enc_correo" value="madre@example.test"', false)
             ->assertSee('name="dir_distrito" value="Caño Negro"', false)
             ->assertSee('name="fecha_solicitud" value="' . today()->toDateString() . '"', false)
-            ->assertSee('name="recibido_nombre" value="' . e($e['encargadoBecas']->name) . '"', false);
+            ->assertDontSee('name="recibido_nombre"', false)
+            ->assertDontSee('name="revision_resultado"', false);
     }
 
     public function test_al_ratificar_no_se_copia_la_revision_del_anio_anterior(): void

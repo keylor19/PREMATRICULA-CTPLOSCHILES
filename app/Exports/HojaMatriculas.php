@@ -9,6 +9,7 @@ use Illuminate\Support\Enumerable;
 use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\WithColumnWidths;
 use Maatwebsite\Excel\Concerns\WithHeadings;
+use Maatwebsite\Excel\Concerns\WithStrictNullComparison;
 use Maatwebsite\Excel\Concerns\WithStyles;
 use Maatwebsite\Excel\Concerns\WithTitle;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
@@ -21,7 +22,7 @@ use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
  * taller, especialidad/carrera, o los campos de Plan Nacional) después del
  * nivel.
  */
-abstract class HojaMatriculas implements FromCollection, WithHeadings, WithTitle, WithStyles, WithColumnWidths
+abstract class HojaMatriculas implements FromCollection, WithHeadings, WithTitle, WithStyles, WithColumnWidths, WithStrictNullComparison
 {
     private const RELACIONES = [
         'estudiante.familiares', 'tutor', 'tutores', 'nivel', 'seccion.talleres', 'carrera',
@@ -104,6 +105,7 @@ abstract class HojaMatriculas implements FromCollection, WithHeadings, WithTitle
             $anchos[$letra] = match (true) {
                 $encabezado === 'N°' => 5,
                 in_array($encabezado, ['Edad', 'Grupo'], true) => 8,
+                $encabezado === 'Cantidad de hijos' => 10,
                 str_contains($encabezado, 'Dirección'), $encabezado === 'Documentos' => 40,
                 str_contains($encabezado, 'Correo'), str_contains($encabezado, 'Nombre') => 28,
                 default => 18,
@@ -156,6 +158,7 @@ abstract class HojaMatriculas implements FromCollection, WithHeadings, WithTitle
             'Teléfono del estudiante'  => fn ($p) => $p->estudiante->telefono,
             'Correo MEP'             => fn ($p) => $p->estudiante->email_mep,
             'Correo personal'        => fn ($p) => $p->estudiante->email_personal,
+            'Cantidad de hijos'      => fn ($p) => $p->estudiante->cantidad_hijos,
             'Adecuación'             => fn ($p) => $p->estudiante->adecuacion ?: 'No aplica',
             'Tipo de discapacidad'   => fn ($p) => $p->estudiante->tipo_discapacidad,
             'Boleta de ubicación'    => fn ($p) => $p->estudiante->boleta_ubicacion,

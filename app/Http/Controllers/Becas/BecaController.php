@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers\Becas;
 
+use App\Exports\BecasExport;
 use App\Http\Controllers\Controller;
 use App\Models\Estudiante;
+use App\Models\Modalidad;
 use App\Models\Periodo;
 use App\Models\Prematricula;
 use App\Models\SolicitudBeca;
@@ -14,6 +16,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Maatwebsite\Excel\Facades\Excel;
 
 /**
  * Formularios de beca de Transporte (TE-01) y Comedor. Todo lo que ya se
@@ -35,6 +38,7 @@ class BecaController extends Controller
     public function index(Request $request)
     {
         $periodo = Periodo::activo();
+        $modalidades = Modalidad::where('activa', true)->orderBy('id')->get();
         $tipo = in_array($request->query('tipo'), array_keys(SolicitudBeca::TIPOS), true)
             ? $request->query('tipo')
             : null;
@@ -47,7 +51,41 @@ class BecaController extends Controller
                 ->get()
             : collect();
 
-        return view('becas.index', compact('periodo', 'solicitudes', 'tipo'));
+        return view('becas.index', compact('periodo', 'solicitudes', 'tipo', 'modalidades'));
+    }
+
+    /**
+     * Excel con la lista de becas del período activo: por modalidad (o
+     * todas) y tipo (o ambos, una hoja cada uno).
+     */
+    public function exportarExcel(Request $request)
+    {
+        $validado = $request->validate([
+            'modalidad_id' => 'nullable|exists:modalidades,id',
+            'tipo'         => ['nullable', Rule::in(array_keys(SolicitudBeca::TIPOS))],
+        ]);
+
+        $periodo = Periodo::activo();
+        if (!$periodo) {
+            return back()->with('error', 'No hay un período de matrícula activo.');
+        }
+
+        $modalidad = isset($validado['modalidad_id']) ? Modalidad::find($validado['modalidad_id']) : null;
+        $tipo = $validado['tipo'] ?? null;
+
+        $hay = SolicitudBeca::where('periodo_id', $periodo->id)
+            ->when($tipo, fn ($q) => $q->where('tipo', $tipo))
+            ->when($modalidad, fn ($q) => $q->whereHas('prematricula', fn ($p) => $p->where('modalidad_id', $modalidad->id)))
+            ->exists();
+
+        if (!$hay) {
+            return back()->with('error', 'No hay solicitudes de ' . ($tipo ?? 'beca') . ' para ' . ($modalidad?->nombre ?? 'ninguna modalidad') . " en {$periodo->nombre}.");
+        }
+
+        $nombre = 'Becas-' . ($tipo ?? 'transporte-y-comedor') . '-' . str($modalidad?->nombre ?? 'todas')->slug()
+            . '-' . str($periodo->nombre)->slug() . '.xlsx';
+
+        return Excel::download(new BecasExport($periodo->id, $modalidad?->id, $tipo), $nombre);
     }
 
     /**
@@ -155,16 +193,11 @@ class BecaController extends Controller
                 'otro_centro_cercano'  => 'required|in:si,no',
                 'tiene_especialidad'   => 'required|in:si,no',
                 'especialidad'         => 'nullable|required_if:tiene_especialidad,si|string|max:120',
-                'medio_transporte'     => ['required', Rule::in(array_keys(SolicitudBeca::MEDIOS_TRANSPORTE))],
-                'costo_diario'         => 'nullable|numeric|min:0',
-                // Para uso del centro educativo: se puede completar después.
-                'recibido_fecha'       => 'nullable|date',
-                'recibido_nombre'      => 'nullable|string|max:120',
-                'revision_resultado'   => ['nullable', Rule::in(array_keys(SolicitudBeca::REVISION))],
-                'revision_fecha'       => 'nullable|date',
-                'ruta'                 => 'nullable|string|max:30',
-                // La casilla del formulario impreso es pequeña.
-                'observaciones'        => 'nullable|string|max:80',
+                'medios_transporte'    => 'required|array|min:1',
+                'medios_transporte.*'  => [Rule::in(array_keys(SolicitudBeca::MEDIOS_TRANSPORTE))],
+                'costo_diario'         => 'nullable|numeric|min:0|max:1000000',
+                // "Para uso del centro educativo" no se llena aquí: sale en
+                // blanco en el impreso y el encargado lo completa a mano.
             ];
         } else {
             $reglas += [
@@ -184,16 +217,19 @@ class BecaController extends Controller
                 'fecha_solicitud', 'enc_telefono', 'enc_correo',
                 'dir_provincia', 'dir_canton', 'dir_distrito', 'dir_poblado',
                 'distancia_km', 'transporte_publico', 'otro_centro_cercano',
-                'tiene_especialidad', 'especialidad', 'medio_transporte', 'costo_diario',
-                'recibido_fecha', 'recibido_nombre', 'revision_resultado',
-                'revision_fecha', 'ruta', 'observaciones',
+                'tiene_especialidad', 'especialidad',
             ]))->all();
 
-            // El formulario oficial no deja anotar costo para los medios
-            // acuáticos ni el 4x4 (ni el bus contratado, que no tiene tarifa ARESEP).
-            if (!SolicitudBeca::MEDIOS_TRANSPORTE[$datos['medio_transporte']][1]) {
-                $datos['costo_diario'] = null;
-            }
+            // "Recibido" del centro educativo: quien la llena y el día en que
+            // se hizo la primera vez (al editarla se conserva).
+            $previa = SolicitudBeca::where([
+                'estudiante_id' => $estudiante->id, 'periodo_id' => $contexto['periodo']->id, 'tipo' => $tipo,
+            ])->first();
+            $datos['recibido_nombre'] = $previa?->dato('recibido_nombre') ?? Auth::user()?->name;
+            $datos['recibido_fecha']  = $previa?->dato('recibido_fecha') ?? today()->toDateString();
+
+            $datos['medios_transporte'] = array_values(array_unique($validado['medios_transporte']));
+            $datos['costo_diario'] = $validado['costo_diario'] ?? null;
             if ($datos['tiene_especialidad'] === 'no') {
                 $datos['especialidad'] = null;
             }
@@ -253,7 +289,7 @@ class BecaController extends Controller
 
     public function pdf(SolicitudBeca $solicitud)
     {
-        $solicitud->load(['estudiante', 'periodo']);
+        $solicitud->load(['estudiante', 'periodo', 'user']);
         $contexto = $this->contexto($solicitud->tipo, $solicitud->estudiante, $solicitud->periodo, $solicitud->prematricula);
 
         // Solicitudes viejas pueden no tener los nombres separados ni los
@@ -262,7 +298,7 @@ class BecaController extends Controller
         // educativo no se inventa: si no se llenó, sale en blanco.
         $solicitud->datos = array_merge(
             $this->nombresIniciales($contexto),
-            Arr::except($this->datosIniciales($solicitud->tipo, $contexto), ['recibido_fecha', 'recibido_nombre']),
+            $this->datosIniciales($solicitud->tipo, $contexto),
             ['fecha_solicitud' => $solicitud->created_at->toDateString()],
             $this->sinVacios($solicitud->tipo, $solicitud->datos)
         );
@@ -382,8 +418,6 @@ class BecaController extends Controller
             'dir_poblado'        => $direccion['poblado'],
             'tiene_especialidad' => $especialidad ? 'si' : 'no',
             'especialidad'       => $especialidad,
-            'recibido_fecha'     => today()->toDateString(),
-            'recibido_nombre'    => Auth::user()?->name,
         ];
     }
 

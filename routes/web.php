@@ -58,6 +58,7 @@ Route::post('/becas/logout', [BecasLoginController::class, 'destroy'])
 Route::middleware(['auth:becas', 'becas'])->prefix('becas')->name('becas.')->group(function () {
     Route::get('/',[BecaController::class, 'index'])->name('index');
     Route::get('/buscar', [BecaController::class, 'buscar'])->name('buscar');
+    Route::get('/exportar/excel', [BecaController::class, 'exportarExcel'])->name('exportar');
     Route::get('/solicitud/{solicitud}/pdf', [BecaController::class, 'pdf'])->name('pdf');
     Route::get('/{tipo}/{estudiante}', [BecaController::class, 'formulario'])
         ->whereIn('tipo', ['transporte', 'comedor'])->name('formulario');

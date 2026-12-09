@@ -25,6 +25,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectUsersTo(fn (Request $request) => $esBecas($request) ? route('becas.index') : route('dashboard'));
 
         $middleware->append(\App\Http\Middleware\SecurityHeaders::class);
+        $middleware->append(\App\Http\Middleware\NormalizarEspacios::class);
 
         // El sitio se publica con Cloudflare Tunnel: cloudflared se conecta a
         // nginx desde esta misma máquina y avisa en X-Forwarded-Proto que el

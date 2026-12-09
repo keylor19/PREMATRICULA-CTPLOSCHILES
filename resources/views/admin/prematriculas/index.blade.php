@@ -106,7 +106,10 @@
                                 <td class="px-4 py-3 text-sm text-gray-700">{{ $s->carrera?->nombre ?? ($s->grupo_taller ? 'Grupo '.$s->grupo_taller : '—') }}</td>
                                 <td class="px-4 py-3 text-sm text-gray-700">{{ $s->tutor->nombre_completo }}</td>
                                 <td class="px-4 py-3 text-sm text-gray-500">{{ $s->created_at->format('d/m/Y') }}</td>
-                                <td class="px-4 py-3 text-sm text-right">
+                                <td class="px-4 py-3 text-sm text-right whitespace-nowrap">
+                                    <a href="{{ route('prematricula.pdf', $s) }}" class="text-emerald-700 hover:text-emerald-900 font-medium mr-3">
+                                        PDF
+                                    </a>
                                     <a href="{{ route('admin.prematriculas.show', $s) }}" class="text-blue-600 hover:text-blue-800 font-medium">
                                         Ver →
                                     </a>

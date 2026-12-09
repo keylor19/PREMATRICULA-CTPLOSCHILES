@@ -20,6 +20,10 @@
                 </div>
             @endif
 
+            @if (session('error'))
+                <div class="p-4 bg-red-50 border border-red-200 rounded-lg text-sm text-red-700">{{ session('error') }}</div>
+            @endif
+
             @if (!$periodo)
                 <div class="bg-white shadow-sm rounded-lg p-8 border border-gray-200 text-center">
                     <h3 class="text-base font-semibold text-gray-900 mb-2">No hay un período de matrícula activo</h3>
@@ -58,6 +62,33 @@
                         @error('cedula')
                             <p class="text-xs text-red-600">{{ $message }}</p>
                         @enderror
+                    </form>
+                </div>
+
+                {{-- Lista en Excel por modalidad y tipo de beca --}}
+                <div class="bg-white shadow-sm rounded-lg p-6 border border-gray-200">
+                    <h3 class="text-base font-semibold text-gray-900 mb-1">Descargar lista en Excel</h3>
+                    <p class="text-xs text-gray-500 mb-4">
+                        Lista de estudiantes con beca de {{ $periodo->nombre }}, ordenada por nivel, sección y apellido.
+                        Con "Transporte y comedor" sale una hoja para cada uno.
+                    </p>
+                    <form method="GET" action="{{ route('becas.exportar') }}" class="flex flex-col sm:flex-row gap-3">
+                        <select name="modalidad_id" class="flex-1 rounded-md border-gray-300 shadow-sm text-sm focus:border-blue-500 focus:ring-blue-500">
+                            <option value="">Todas las modalidades</option>
+                            @foreach ($modalidades as $modalidad)
+                                <option value="{{ $modalidad->id }}">{{ $modalidad->nombre }}</option>
+                            @endforeach
+                        </select>
+                        <select name="tipo" class="flex-1 rounded-md border-gray-300 shadow-sm text-sm focus:border-blue-500 focus:ring-blue-500">
+                            <option value="">Transporte y comedor</option>
+                            @foreach (\App\Models\SolicitudBeca::TIPOS as $valor => $etiqueta)
+                                <option value="{{ $valor }}">Solo {{ mb_strtolower($etiqueta) }}</option>
+                            @endforeach
+                        </select>
+                        <button type="submit"
+                            class="bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium px-5 py-2 rounded-md whitespace-nowrap">
+                            Descargar Excel
+                        </button>
                     </form>
                 </div>
 

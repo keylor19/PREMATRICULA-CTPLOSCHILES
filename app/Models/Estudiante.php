@@ -16,6 +16,7 @@ class Estudiante extends Model
     'email_mep',
     'email_personal',
     'telefono',
+    'cantidad_hijos',
     'direccion',
     'condicion_salud',
     'adecuacion',
@@ -26,6 +27,7 @@ class Estudiante extends Model
 
     protected $casts = [
         'fecha_nacimiento' => 'date',
+        'cantidad_hijos'   => 'integer',
     ];
 
     public function prematricula()

@@ -14,14 +14,39 @@ class BoletaPdfBuilder
      * adicionales los documentos digitales presentados.
      * Devuelve la ruta relativa dentro del disco 'local'.
      */
+    /** Niveles de compactación que define la vista (body.compacta-N). */
+    private const NIVELES_COMPACTACION = 4;
+
+    /**
+     * La boleta debe quedar en una sola hoja carta: se genera con el tamaño
+     * normal y, si se pasa de una página (nombres o direcciones largas), se
+     * vuelve a generar cada vez más compacta hasta que quepa.
+     */
+    public static function boletaEnUnaPagina(Prematricula $prematricula): string
+    {
+        $salida = '';
+        for ($compacta = 0; $compacta < self::NIVELES_COMPACTACION; $compacta++) {
+            $salida = Pdf::loadView('pdf.prematricula', compact('prematricula', 'compacta'))
+                ->setPaper('letter', 'portrait')
+                ->output();
+
+            if (self::paginas($salida) <= 1) {
+                break;
+            }
+        }
+        return $salida;
+    }
+
+    private static function paginas(string $pdf): int
+    {
+        return preg_match_all('#/Type\s*/Page[^s]#', $pdf);
+    }
+
     public static function generar(Prematricula $prematricula): string
     {
         // 1. Generar la boleta principal
-        $pdfBoleta = Pdf::loadView('pdf.prematricula', compact('prematricula'))
-            ->setPaper('letter', 'portrait');
-
         $tempBoleta = storage_path('app/temp_boleta_' . $prematricula->id . '.pdf');
-        file_put_contents($tempBoleta, $pdfBoleta->output());
+        file_put_contents($tempBoleta, self::boletaEnUnaPagina($prematricula));
 
         // 2. Preparar el documento combinado
         $merger = new Fpdi();

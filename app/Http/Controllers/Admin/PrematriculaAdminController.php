@@ -155,6 +155,7 @@ class PrematriculaAdminController extends Controller
         if ($esNocturnaMayor) {
             $reglas['est_email_personal'] = 'required|email';
             $reglas['est_telefono']       = 'required|string|max:50';
+            $reglas['est_cantidad_hijos'] = 'required|integer|min:0|max:30';
             $reglas['tut_nombre']    = 'nullable|string|max:150';
             $reglas['tut_relacion']  = 'nullable|string';
             $reglas['tut_cedula']    = 'nullable|string';
@@ -214,6 +215,7 @@ class PrematriculaAdminController extends Controller
             'email_mep'            => $emailMep,
             'email_personal'       => $validado['est_email_personal'] ?? null,
             'telefono'             => $validado['est_telefono'] ?? null,
+            'cantidad_hijos'             => $esNocturnaMayor ? (int) ($validado['est_cantidad_hijos'] ?? 0) : null,
             'adecuacion'           => $validado['est_adecuacion'] ?? null,
             'tipo_discapacidad'    => $validado['est_tipo_discapacidad'] ?? null,
             'boleta_ubicacion'     => $validado['est_boleta_ubicacion'] ?? null,

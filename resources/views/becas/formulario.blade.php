@@ -237,26 +237,29 @@
                     </div>
 
                     {{-- 6. Medio de transporte --}}
+                    @php
+                        $marcados = old('medios_transporte', \App\Models\SolicitudBeca::mediosMarcados($datos));
+                    @endphp
                     <div class="bg-white shadow-sm rounded-lg p-6 border border-gray-200 space-y-4">
                         <h3 class="text-base font-semibold text-gray-900">6. Medio de transporte que requiere</h3>
                         <div>
-                            <p class="text-sm font-medium text-gray-700 mb-2">Seleccione una opción *</p>
+                            <p class="text-sm font-medium text-gray-700 mb-2">Seleccione una o varias opciones *</p>
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
-                                @foreach (\App\Models\SolicitudBeca::MEDIOS_TRANSPORTE as $clave => [$etiqueta, $llevaCosto])
+                                @foreach (\App\Models\SolicitudBeca::MEDIOS_TRANSPORTE as $clave => $etiqueta)
                                     <label class="flex items-center gap-2 text-sm text-gray-700">
-                                        <input type="radio" name="medio_transporte" value="{{ $clave }}" data-costo="{{ $llevaCosto ? '1' : '0' }}" required
-                                            @checked($valor('medio_transporte') === $clave) class="text-blue-600 focus:ring-blue-500">
+                                        <input type="checkbox" name="medios_transporte[]" value="{{ $clave }}"
+                                            @checked(in_array($clave, (array) $marcados, true)) class="rounded border-gray-300 text-blue-600 shadow-sm focus:ring-blue-500">
                                         {{ $etiqueta }}
                                     </label>
                                 @endforeach
                             </div>
-                            @error('medio_transporte') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                            @error('medios_transporte') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                            @error('medios_transporte.*') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
                         </div>
 
-                        <div id="bloque-costo">
-                            <label class="block text-sm font-medium text-gray-700 mb-1">Costo diario (CRC) — transporte público (ARESEP), ida y regreso</label>
-                            <input type="number" name="costo_diario" id="costo_diario" step="1" min="0" value="{{ $valor('costo_diario') }}" class="{{ $input }} max-w-xs">
-                            <p id="costo-no-aplica" class="mt-1 text-xs text-gray-400 hidden">No se indica costo si es acuático ni 4x4 (ni bus contratado).</p>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Costo diario (CRC) — ida y regreso</label>
+                            <input type="number" name="costo_diario" step="1" min="0" value="{{ old('costo_diario', \App\Models\SolicitudBeca::costoDiario($datos)) }}" class="{{ $input }} max-w-xs">
                             @error('costo_diario') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
                         </div>
                     </div>
@@ -265,59 +268,8 @@
                         <strong>Declaración jurada:</strong> la firma del estudiante mayor de edad o del encargado legal se hace a mano en el formulario impreso.
                     </div>
 
-                    {{-- Uso del centro educativo --}}
-                    <div class="bg-teal-50 shadow-sm rounded-lg p-6 border border-teal-200 space-y-5">
-                        <div>
-                            <h3 class="text-base font-semibold text-gray-900">Para uso del centro educativo</h3>
-                            <p class="text-xs text-gray-500">Opcional: se puede completar después, al revisar la solicitud. Las firmas y el sello van a mano.</p>
-                        </div>
-
-                        <div>
-                            <p class="text-xs font-semibold text-teal-800 uppercase mb-2">Recibido</p>
-                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <div>
-                                    <label class="block text-xs font-medium text-gray-700 mb-1">Fecha de recibido</label>
-                                    <input type="date" name="recibido_fecha" value="{{ $valor('recibido_fecha') }}" class="{{ $input }}">
-                                    @error('recibido_fecha') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-medium text-gray-700 mb-1">Nombre de quien recibe</label>
-                                    <input type="text" name="recibido_nombre" value="{{ $valor('recibido_nombre') }}" class="{{ $input }}">
-                                    @error('recibido_nombre') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="pt-4 border-t border-dashed border-teal-200">
-                            <p class="text-xs font-semibold text-teal-800 uppercase mb-2">Revisión del centro educativo</p>
-                            <div class="flex gap-6 mb-4">
-                                @foreach (\App\Models\SolicitudBeca::REVISION as $opcion => $etiqueta)
-                                    <label class="flex items-center gap-2 text-sm text-gray-700">
-                                        <input type="radio" name="revision_resultado" value="{{ $opcion }}" @checked($valor('revision_resultado') === $opcion)
-                                            class="text-teal-600 focus:ring-teal-500">
-                                        {{ $etiqueta }}
-                                    </label>
-                                @endforeach
-                            </div>
-                            @error('revision_resultado') <p class="mb-2 text-xs text-red-600">{{ $message }}</p> @enderror
-                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                                <div>
-                                    <label class="block text-xs font-medium text-gray-700 mb-1">Fecha de revisión</label>
-                                    <input type="date" name="revision_fecha" value="{{ $valor('revision_fecha') }}" class="{{ $input }}">
-                                    @error('revision_fecha') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-medium text-gray-700 mb-1">N° de ruta (si cumple; NUEVA si no tiene)</label>
-                                    <input type="text" name="ruta" value="{{ $valor('ruta') }}" class="{{ $input }}">
-                                    @error('ruta') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-medium text-gray-700 mb-1">Observaciones</label>
-                                    <input type="text" name="observaciones" value="{{ $valor('observaciones') }}" maxlength="80" class="{{ $input }}">
-                                    @error('observaciones') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
-                                </div>
-                            </div>
-                        </div>
+                    <div class="p-4 bg-teal-50 border border-teal-200 rounded-lg text-xs text-teal-800">
+                        <strong>Para uso del centro educativo:</strong> en el impreso, "Recibido" sale con su nombre y la fecha de hoy; la revisión, ruta, observaciones, firmas y sello salen en blanco para completarlos a mano.
                     </div>
                 @else
                     {{-- Comedor --}}
@@ -374,21 +326,6 @@
 
     @if ($esTransporte)
         <script>
-            // El TE-01 solo permite anotar costo ARESEP para algunos medios.
-            (function () {
-                const costo = document.getElementById('costo_diario');
-                const aviso = document.getElementById('costo-no-aplica');
-                function actualizar() {
-                    const elegido = document.querySelector('input[name="medio_transporte"]:checked');
-                    const aplica = !elegido || elegido.dataset.costo === '1';
-                    costo.disabled = !aplica;
-                    if (!aplica) costo.value = '';
-                    aviso.classList.toggle('hidden', aplica);
-                }
-                document.querySelectorAll('input[name="medio_transporte"]').forEach(r => r.addEventListener('change', actualizar));
-                actualizar();
-            })();
-
             // "¿En cuál especialidad?" solo aplica si respondió SÍ.
             (function () {
                 const bloque = document.getElementById('bloque-especialidad');

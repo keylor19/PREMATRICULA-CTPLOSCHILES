@@ -66,11 +66,14 @@
     $fecha = fn ($valor) => filled($valor) ? \Illuminate\Support\Carbon::parse($valor)->format('d/m/Y') : '';
     // Achica la letra cuando el texto no cabe en la casilla.
     $ajuste = fn ($texto, int $cabe) => mb_strlen((string) $texto) > $cabe ? 'chico' : '';
-    $medio = $d['medio_transporte'] ?? null;
     $medios = \App\Models\SolicitudBeca::MEDIOS_TRANSPORTE;
+    $marcados = \App\Models\SolicitudBeca::mediosMarcados($d);
+    $costoDiario = \App\Models\SolicitudBeca::costoDiario($d);
+    $costo = filled($costoDiario) ? number_format((float) $costoDiario, 0, ',', '.') : '';
+    $recibidoNombre = $d['recibido_nombre'] ?? $solicitud->user?->name ?? '';
+    $recibidoFecha = $fecha($d['recibido_fecha'] ?? $solicitud->created_at);
     $cedulaEncargado = $esMayor ? $estudiante->cedula : $tutor?->cedula;
     $tieneEspecialidad = ($d['tiene_especialidad'] ?? null) === 'si';
-    $costo = filled($d['costo_diario'] ?? null) ? number_format((float) $d['costo_diario'], 0, ',', '.') : '';
 @endphp
 
 <div class="encabezado">
@@ -245,7 +248,7 @@
                 <tr>
                     @foreach ([$izquierda, $derecha] as $clave)
                         <td style="width: {{ $loop->first ? 264 : 264 }}pt; height: 13pt;">
-                            <span class="marca">{{ $x($medio === $clave) }}</span> <span class="opcion">{{ $medios[$clave][0] }}</span>
+                            <span class="marca">{{ $x(in_array($clave, $marcados, true)) }}</span> <span class="opcion">{{ $medios[$clave] }}</span>
                         </td>
                     @endforeach
                 </tr>
@@ -267,7 +270,9 @@
         </table>
     </div>
 
-    {{-- Para uso del centro educativo --}}
+    {{-- Para uso del centro educativo: "Recibido" sale con quien llenó la
+         solicitud y la fecha en que la hizo; la revisión, firmas y sello se
+         llenan a mano. --}}
     <div class="colegio">
         <div class="colegio-tit">PARA USO DEL CENTRO EDUCATIVO</div>
         <table style="width: 546pt;">
@@ -276,9 +281,9 @@
                     <table style="width: 426pt;">
                         <tr>
                             <td style="width: 52pt; padding-top: 5pt;" class="verde">RECIBIDO</td>
-                            <td style="width: 82pt;"><div class="etq">FECHA DE RECIBIDO</div><div class="caja">{{ $fecha($d['recibido_fecha'] ?? null) }}</div></td>
+                            <td style="width: 82pt;"><div class="etq">FECHA DE RECIBIDO</div><div class="caja">{{ $recibidoFecha }}</div></td>
                             <td style="width: 9pt;"></td>
-                            <td style="width: 150pt;"><div class="etq">NOMBRE DE QUIEN RECIBE</div><div class="caja {{ $ajuste($d['recibido_nombre'] ?? '', 33) }}">{{ $d['recibido_nombre'] ?? '' }}</div></td>
+                            <td style="width: 150pt;"><div class="etq">NOMBRE DE QUIEN RECIBE</div><div class="caja {{ $ajuste($recibidoNombre, 33) }}">{{ $recibidoNombre }}</div></td>
                             <td style="width: 18pt;"></td>
                             <td style="width: 115pt; padding-top: 18pt;">
                                 <div class="firma-linea"></div>
@@ -294,8 +299,8 @@
                         Se procedió a verificar la información contenida en este Formulario, con la finalidad de determinar si el estudiante cumple o no con los
                         requisitos establecidos en los Artículos 1 y 6 incisos b), del Reglamento del Programa de Transporte Estudiantil, Decreto Ejecutivo Nº
                         42907-MEP, para optar por el beneficio de Transporte Estudiantil:
-                        &nbsp;&nbsp;<span class="marca">{{ $x(($d['revision_resultado'] ?? null) === 'cumple') }}</span> Cumple
-                        &nbsp;&nbsp;&nbsp;&nbsp;<span class="marca">{{ $x(($d['revision_resultado'] ?? null) === 'no_cumple') }}</span> No cumple
+                        &nbsp;&nbsp;<span class="marca"></span> Cumple
+                        &nbsp;&nbsp;&nbsp;&nbsp;<span class="marca"></span> No cumple
                     </div>
                     <div class="txt" style="margin-top: 3pt;">
                         <strong>Si cumple:</strong> se procederá a realizar las gestiones correspondientes ante el Depto. de Transporte Estudiantil, en las fechas dispuestas para
@@ -308,14 +313,13 @@
 
                     <table style="width: 426pt; margin-top: 4pt;">
                         <tr>
-                            <td style="width: 76pt;"><div class="etq">FECHA DE REVISIÓN</div><div class="caja">{{ $fecha($d['revision_fecha'] ?? null) }}</div></td>
+                            <td style="width: 76pt;"><div class="etq">FECHA DE REVISIÓN</div><div class="caja"></div></td>
                             <td style="width: 7pt;"></td>
-                            <td style="width: 77pt;"><div class="etq">N° DE RUTA (SI CUMPLE)</div><div class="caja {{ $ajuste($d['ruta'] ?? '', 14) }}">{{ $d['ruta'] ?? '' }}</div></td>
+                            <td style="width: 77pt;"><div class="etq">N° DE RUTA (SI CUMPLE)</div><div class="caja"></div></td>
                             <td style="width: 7pt;"></td>
                             <td style="width: 100pt;">
                                 <div class="etq">OBSERVACIONES</div>
-                                @php $obs = $d['observaciones'] ?? ''; @endphp
-                                <div class="caja" @if (mb_strlen($obs) > 20) style="font-size: 5pt; line-height: 6pt; white-space: normal; padding-top: 0.5pt;" @endif>{{ $obs }}</div>
+                                <div class="caja"></div>
                             </td>
                             <td style="width: 34pt;"></td>
                             <td style="width: 125pt; padding-top: 18pt;">
